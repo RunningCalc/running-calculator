@@ -187,43 +187,40 @@
   const TARGETS = 5, TIME_MS = 5000;
   let left = 0, tStart = 0, tRaf = null, running = false;
 
-  function placeTargets() {
+  let lastSpot = null;
+  function spawnTarget() {
     const w = arena.clientWidth, hgt = arena.clientHeight, pad = 34;
-    const spots = [];
-    for (let k = 0; k < TARGETS; k++) {
-      let x, y, tries = 0;
-      do {
-        x = pad + Math.random() * (w - 2 * pad);
-        y = pad + Math.random() * (hgt - 2 * pad);
-        tries++;
-      } while (tries < 50 && spots.some((s) => Math.hypot(s.x - x, s.y - y) < 64));
-      spots.push({ x, y });
-      const t = document.createElement("button");
-      t.type = "button";
-      t.className = "target";
-      t.setAttribute("aria-label", `Target ${k + 1}`);
-      t.style.left = `${x}px`;
-      t.style.top = `${y}px`;
-      t.style.animationDelay = `${k * 40}ms`;
-      t.addEventListener("pointerdown", (e) => { e.preventDefault(); hitTarget(t); });
-      t.addEventListener("click", () => hitTarget(t));
-      arena.appendChild(t);
-    }
-    const first = arena.querySelector(".target");
-    if (first) first.focus({ preventScroll: true });
+    let x, y, tries = 0;
+    do {
+      x = pad + Math.random() * (w - 2 * pad);
+      y = pad + Math.random() * (hgt - 2 * pad);
+      tries++;
+    } while (tries < 50 && lastSpot && Math.hypot(lastSpot.x - x, lastSpot.y - y) < 120);
+    lastSpot = { x, y };
+    const t = document.createElement("button");
+    t.type = "button";
+    t.className = "target";
+    t.setAttribute("aria-label", `Target ${TARGETS - left + 1} of ${TARGETS}`);
+    t.style.left = `${x}px`;
+    t.style.top = `${y}px`;
+    t.addEventListener("pointerdown", (e) => { e.preventDefault(); hitTarget(t); });
+    t.addEventListener("click", () => hitTarget(t));
+    arena.appendChild(t);
+    t.focus({ preventScroll: true });
   }
 
   function hitTarget(t) {
     if (!running || t.classList.contains("hit")) return;
     t.classList.add("hit");
+    setTimeout(() => t.remove(), 250);
     left--;
-    const nextT = arena.querySelector(".target:not(.hit)");
-    if (nextT) nextT.focus({ preventScroll: true });
     if (left === 0) {
       running = false;
       cancelAnimationFrame(tRaf);
       targetsNote.textContent = "Nice.";
       setTimeout(next, 400);
+    } else {
+      spawnTarget(); // the next one appears somewhere else
     }
   }
 
@@ -240,7 +237,8 @@
     targetsNote.textContent = "";
     left = TARGETS;
     running = true;
-    placeTargets();
+    lastSpot = null;
+    spawnTarget();
     tStart = performance.now();
     tRaf = requestAnimationFrame(runTimer);
   }
