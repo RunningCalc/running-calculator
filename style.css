@@ -11,21 +11,58 @@
 
 * { box-sizing: border-box; }
 
-html, body { height: 100%; }
+html { scroll-behavior: smooth; }
 
 body {
   margin: 0;
   background: var(--page);
   color: var(--ink);
   font-family: "Instrument Serif", Georgia, serif;
-  overflow: hidden;
+  overflow: hidden;   /* no scrolling until the cover is cleared */
 }
+body.open { overflow: auto; }
 
-main {
-  min-height: 100%;
+.screen {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
   display: grid;
   place-items: center;
   padding: 24px;
+}
+
+.cue {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  color: var(--cover);
+  text-decoration: none;
+  font-style: italic;
+  font-size: 20px;
+  opacity: 0;
+  transition: opacity 800ms ease 1.8s;
+}
+.cue::after {
+  content: "";
+  display: block;
+  width: 1px;
+  height: 34px;
+  margin: 8px auto 0;
+  background: var(--cover);
+}
+body.open .cue { opacity: 0.9; }
+.cue:hover { opacity: 1; }
+.cue:focus-visible { outline: 2px solid var(--cover); outline-offset: 6px; }
+
+.later {
+  margin: 0;
+  max-width: 22ch;
+  text-align: center;
+  color: var(--ink);
+  font-style: italic;
+  font-size: clamp(28px, 4vw, 48px);
+  line-height: 1.25;
 }
 
 .stage { text-align: center; width: 100%; }
