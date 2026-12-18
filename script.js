@@ -155,7 +155,7 @@
     b.addEventListener("click", () => {
       if (b.dataset.year === "1693") {
         b.classList.add("right");
-        note.textContent = "Correct. Same 1693 as the scholarship.";
+        note.textContent = "Correct.";
         gate.querySelectorAll(".choices button").forEach((o) => (o.disabled = true));
         setTimeout(next, 500);
       } else {
