@@ -83,6 +83,7 @@
     done = true;
     canvas.classList.add("gone");
     button.classList.add("gone");
+    document.body.classList.add("uncovered"); // small screens can scroll to reach the steps
     // Once the cover clears, the entry steps begin.
     setTimeout(startGate, reduced ? 0 : 700);
   }
@@ -178,7 +179,121 @@
     });
   });
 
-  // Step 3: press and hold until the button fills
+  // Step 3: tap five targets before the timer runs out, or start over
+  const arena = document.getElementById("arena");
+  const goTargets = document.getElementById("targets-go");
+  const timerBar = document.getElementById("timer-bar");
+  const targetsNote = document.getElementById("targets-note");
+  const TARGETS = 5, TIME_MS = 5000;
+  let left = 0, tStart = 0, tRaf = null, running = false;
+
+  function placeTargets() {
+    const w = arena.clientWidth, hgt = arena.clientHeight, pad = 34;
+    const spots = [];
+    for (let k = 0; k < TARGETS; k++) {
+      let x, y, tries = 0;
+      do {
+        x = pad + Math.random() * (w - 2 * pad);
+        y = pad + Math.random() * (hgt - 2 * pad);
+        tries++;
+      } while (tries < 50 && spots.some((s) => Math.hypot(s.x - x, s.y - y) < 64));
+      spots.push({ x, y });
+      const t = document.createElement("button");
+      t.type = "button";
+      t.className = "target";
+      t.setAttribute("aria-label", `Target ${k + 1}`);
+      t.style.left = `${x}px`;
+      t.style.top = `${y}px`;
+      t.style.animationDelay = `${k * 40}ms`;
+      t.addEventListener("pointerdown", (e) => { e.preventDefault(); hitTarget(t); });
+      t.addEventListener("click", () => hitTarget(t));
+      arena.appendChild(t);
+    }
+    const first = arena.querySelector(".target");
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  function hitTarget(t) {
+    if (!running || t.classList.contains("hit")) return;
+    t.classList.add("hit");
+    left--;
+    const nextT = arena.querySelector(".target:not(.hit)");
+    if (nextT) nextT.focus({ preventScroll: true });
+    if (left === 0) {
+      running = false;
+      cancelAnimationFrame(tRaf);
+      targetsNote.textContent = "Nice.";
+      setTimeout(next, 400);
+    }
+  }
+
+  function runTimer(t) {
+    const k = Math.min(1, (t - tStart) / TIME_MS);
+    timerBar.style.transform = `scaleX(${1 - k})`;
+    if (k >= 1) { failTargets(); return; }
+    tRaf = requestAnimationFrame(runTimer);
+  }
+
+  function startTargets() {
+    arena.querySelectorAll(".target").forEach((t) => t.remove());
+    goTargets.hidden = true;
+    targetsNote.textContent = "";
+    left = TARGETS;
+    running = true;
+    placeTargets();
+    tStart = performance.now();
+    tRaf = requestAnimationFrame(runTimer);
+  }
+
+  function failTargets() {
+    running = false;
+    arena.querySelectorAll(".target").forEach((t) => t.remove());
+    timerBar.style.transform = "scaleX(1)";
+    targetsNote.textContent = "Too slow. Try again.";
+    goTargets.textContent = "Retry";
+    goTargets.hidden = false;
+    goTargets.focus({ preventScroll: true });
+  }
+  goTargets.addEventListener("click", startTargets);
+
+  // Step 4: stop the clock at 4.38 seconds (within a tenth either way)
+  const clock = document.getElementById("clock");
+  const clockBtn = document.getElementById("clock-btn");
+  const clockNote = document.getElementById("clock-note");
+  const GOAL = 4.38, SLACK = 0.1;
+  let cStart = 0, cRaf = null, ticking = false, clockDone = false;
+
+  function tickClock(t) {
+    clock.textContent = ((t - cStart) / 1000).toFixed(2);
+    cRaf = requestAnimationFrame(tickClock);
+  }
+  clockBtn.addEventListener("click", () => {
+    if (clockDone) return;
+    if (!ticking) {
+      ticking = true;
+      clockNote.textContent = "";
+      clockBtn.textContent = "Stop";
+      cStart = performance.now();
+      cRaf = requestAnimationFrame(tickClock);
+      return;
+    }
+    ticking = false;
+    cancelAnimationFrame(cRaf);
+    const s = (performance.now() - cStart) / 1000;
+    clock.textContent = s.toFixed(2);
+    if (Math.abs(s - GOAL) <= SLACK) {
+      clockDone = true;
+      clockBtn.disabled = true;
+      clockBtn.textContent = "Stopped";
+      clockNote.textContent = "Close enough.";
+      setTimeout(next, 600);
+    } else {
+      clockNote.textContent = s < GOAL ? "Too early. Try again." : "Too late. Try again.";
+      clockBtn.textContent = "Start";
+    }
+  });
+
+  // Step 5: press and hold until the button fills
   const hold = document.getElementById("hold");
   const fill = hold.querySelector(".fill");
   const label = hold.querySelector(".label");

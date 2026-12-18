@@ -20,7 +20,10 @@ body {
   font-family: "Instrument Serif", Georgia, serif;
   overflow: hidden;   /* no scrolling until the cover is cleared */
 }
-body.open { overflow: auto; }
+body.uncovered, body.open { overflow: auto; }
+/* The rest of the page doesn't exist until the steps are done */
+#later { display: none; }
+body.open #later { display: grid; }
 
 .screen {
   position: relative;
@@ -167,7 +170,62 @@ body.open .gate { opacity: 0; visibility: hidden; }
 .choices button.right { background: var(--cover); color: var(--page); border-color: var(--cover); }
 .note { min-height: 1.4em; margin: 14px 0 0; color: var(--cover); font-style: italic; font-size: 19px; }
 
-/* Step 3: hold */
+/* Shared start button */
+.go {
+  font: italic 400 24px "Instrument Serif", Georgia, serif;
+  color: var(--page);
+  background: var(--cover);
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 28px;
+  cursor: pointer;
+}
+.go:hover { filter: brightness(1.08); }
+.go:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.go.wide { width: 100%; }
+
+/* Step 3: targets */
+.arena {
+  position: relative;
+  height: 260px;
+  border: 1px solid rgba(185, 151, 91, 0.7);
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+.target {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background:
+    radial-gradient(circle, var(--page) 0 5px, var(--cover) 5.5px 11px, var(--page) 11.5px 15px, var(--cover) 15.5px);
+  animation: pop 220ms ease;
+}
+.target:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.target.hit { animation: hit 220ms ease forwards; pointer-events: none; }
+@keyframes pop { from { transform: scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hit { to { transform: scale(1.6); opacity: 0; } }
+
+.timer { height: 4px; margin-top: 12px; background: rgba(185, 151, 91, 0.25); border-radius: 2px; overflow: hidden; }
+.timer span { display: block; height: 100%; width: 100%; background: var(--cover); transform-origin: left; transform: scaleX(1); }
+
+/* Step 4: stopwatch */
+.clock {
+  margin: 0 0 18px;
+  color: var(--ink);
+  font-size: clamp(64px, 9vw, 96px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Step 5: hold */
 .hold {
   position: relative;
   overflow: hidden;
