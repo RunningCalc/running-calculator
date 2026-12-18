@@ -27,7 +27,7 @@
   }
 
   function brush(x, y) {
-    const r = Math.max(64, Math.min(innerWidth, innerHeight) * 0.13);
+    const r = Math.max(48, Math.min(innerWidth, innerHeight) * 0.09);
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, "rgba(0,0,0,1)");
     g.addColorStop(0.6, "rgba(0,0,0,0.9)");
@@ -65,7 +65,7 @@
     return clear / total;
   }
 
-  function check() { if (!done && cleared() > 0.22) finish(); }
+  function check() { if (!done && cleared() > 0.3) finish(); }
 
   function finish() {
     if (done) return;
