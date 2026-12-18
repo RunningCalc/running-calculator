@@ -7,48 +7,21 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-  
     gtag('config', 'G-098VKWBQWX');
   </script>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Inanoglu's HS Running Time Predictor</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mahmut Inanoglu</title>
+  <link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="container">
-    <h1>Inanoglu's HS Track Performance Predictor</h1>
-    
-    <label>What distance did you run?</label>
-    <select id="inputDistance">
-      <option value="100">100m</option>
-      <option value="200">200m</option>
-      <option value="400">400m</option>
-      <option value="800">800m</option>
-      <option value="1600">1600m</option>
-      <option value="3200">3200m</option>
-    </select>
+  <main>
+    <h1>Welcome.</h1>
+  </main>
 
-    <label>What was your time (in seconds)?</label>
-    <input type="number" id="inputTime" />
-
-    <label>What distance do you want to predict a time for?</label>
-    <select id="outputDistance">
-      <option value="100">100m</option>
-      <option value="200">200m</option>
-      <option value="400">400m</option>
-      <option value="800">800m</option>
-      <option value="1600">1600m</option>
-      <option value="3200">3200m</option>
-    </select>
-
-    <button onclick="predict()">Predict</button>
-    <p id="result"></p>
-  </div>
-
-  <script src="script.js"></script>
-</body>
-</html>
+  <canvas id="cover" aria-hidden="true"></canvas>
+  <button id="reveal" type="button">Reveal</button>
 
   <script src="script.js"></script>
 </body>
