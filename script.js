@@ -298,18 +298,294 @@
     }
   });
 
-  // Step 5: press and hold until the button fills
+  // Step 5: watch a pattern on four pads, then repeat it
+  const pads = Array.from(document.querySelectorAll(".pad"));
+  const memoryGo = document.getElementById("memory-go");
+  const memoryNote = document.getElementById("memory-note");
+  const SEQ_LEN = 5;
+  let seq = [], pos = 0, memoryDone = false;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  function flash(i, ms) {
+    pads[i].classList.add("lit");
+    return wait(ms).then(() => pads[i].classList.remove("lit"));
+  }
+  async function playSequence() {
+    seq = [];
+    for (let i = 0; i < SEQ_LEN; i++) {
+      let n;
+      do { n = Math.floor(Math.random() * 4); } while (i > 0 && n === seq[i - 1]);
+      seq.push(n);
+    }
+    pos = 0;
+    pads.forEach((p) => { p.disabled = true; p.classList.remove("miss"); });
+    memoryGo.hidden = true;
+    memoryNote.textContent = "Watch.";
+    await wait(450);
+    for (const i of seq) { await flash(i, 420); await wait(160); }
+    memoryNote.textContent = "Your turn.";
+    pads.forEach((p) => (p.disabled = false));
+    pads[0].focus({ preventScroll: true });
+  }
+  pads.forEach((p) => {
+    p.addEventListener("click", () => {
+      if (memoryDone || p.disabled) return;
+      const i = Number(p.dataset.i);
+      flash(i, 180);
+      if (i !== seq[pos]) {
+        p.classList.add("miss");
+        pads.forEach((q) => (q.disabled = true));
+        memoryNote.textContent = "Wrong order. Watch again.";
+        memoryGo.textContent = "Watch again";
+        memoryGo.hidden = false;
+        memoryGo.focus({ preventScroll: true });
+        return;
+      }
+      pos++;
+      memoryNote.textContent = `${pos} of ${SEQ_LEN}`;
+      if (pos === SEQ_LEN) {
+        memoryDone = true;
+        pads.forEach((q) => (q.disabled = true));
+        memoryNote.textContent = "Got it.";
+        setTimeout(() => pads.forEach((q) => q.classList.add("lit")), 200);
+        setTimeout(next, 700);
+      }
+    });
+  });
+  memoryGo.addEventListener("click", playSequence);
+
+  // Step 6: reaction time. Tapping before the box turns gold starts over.
+  const react = document.getElementById("react");
+  const reactText = document.getElementById("react-text");
+  const reactNote = document.getElementById("react-note");
+  const REACT_MS = 400;
+  let reactState = "idle", reactTimer = null, goAt = 0;
+  function reactPress(e) {
+    if (e) e.preventDefault();
+    if (reactState === "idle") {
+      reactState = "waiting";
+      react.className = "react waiting";
+      reactText.textContent = "Wait for it";
+      reactNote.textContent = "";
+      reactTimer = setTimeout(() => {
+        reactState = "now";
+        react.className = "react now";
+        reactText.textContent = "Now!";
+        goAt = performance.now();
+      }, 1200 + Math.random() * 2600);
+    } else if (reactState === "waiting") {
+      clearTimeout(reactTimer);
+      reactState = "idle";
+      react.className = "react early";
+      reactText.textContent = "Tap to try again";
+      reactNote.textContent = "Too soon. Wait for the gold.";
+    } else if (reactState === "now") {
+      const ms = Math.round(performance.now() - goAt);
+      if (ms <= REACT_MS) {
+        reactState = "done";
+        react.disabled = true;
+        reactText.textContent = `${ms} ms`;
+        reactNote.textContent = "Quick.";
+        setTimeout(next, 700);
+      } else {
+        reactState = "idle";
+        react.className = "react";
+        reactText.textContent = `${ms} ms`;
+        reactNote.textContent = `Under ${REACT_MS} ms to pass. Tap to try again.`;
+      }
+    }
+  }
+  react.addEventListener("pointerdown", reactPress);
+  react.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) reactPress(e); });
+  react.addEventListener("click", (e) => e.preventDefault());
+
+  // Step 7: draw a circle, scored by how even its radius is
+  const draw = document.getElementById("draw");
+  const dctx = draw.getContext("2d");
+  const drawScore = document.getElementById("draw-score");
+  const drawNote = document.getElementById("draw-note");
+  const ROUND = 0.8;
+  let pts = [], drawing = false, drawDone = false;
+  function sizeDraw() {
+    const r = draw.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+    draw.width = Math.round(r.width * d); draw.height = Math.round(r.height * d);
+    dctx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  function drawPath(color, width) {
+    dctx.strokeStyle = color; dctx.lineWidth = width; dctx.lineCap = "round"; dctx.lineJoin = "round";
+    dctx.beginPath();
+    pts.forEach((p, i) => (i ? dctx.lineTo(p.x, p.y) : dctx.moveTo(p.x, p.y)));
+    dctx.stroke();
+  }
+  function localPoint(e) {
+    const r = draw.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  function scoreCircle() {
+    if (pts.length < 12) return { msg: "Draw a full circle." };
+    let cx = 0, cy = 0;
+    pts.forEach((p) => { cx += p.x; cy += p.y; });
+    cx /= pts.length; cy /= pts.length;
+    const radii = pts.map((p) => Math.hypot(p.x - cx, p.y - cy));
+    const mean = radii.reduce((a, b) => a + b, 0) / radii.length;
+    if (mean < 40) return { msg: "Bigger. Use the whole box." };
+    // How far around the center the stroke goes
+    let sweep = 0;
+    for (let i = 1; i < pts.length; i++) {
+      let d = Math.atan2(pts[i].y - cy, pts[i].x - cx) - Math.atan2(pts[i - 1].y - cy, pts[i - 1].x - cx);
+      if (d > Math.PI) d -= 2 * Math.PI;
+      if (d < -Math.PI) d += 2 * Math.PI;
+      sweep += d;
+    }
+    const gap = Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y);
+    if (Math.abs(sweep) < 2 * Math.PI * 0.9 || gap > mean * 0.6) return { msg: "Close the loop." };
+    const sd = Math.sqrt(radii.reduce((a, r) => a + (r - mean) ** 2, 0) / radii.length);
+    return { score: Math.max(0, 1 - (sd / mean) * 3), cx, cy, mean };
+  }
+  draw.addEventListener("pointerdown", (e) => {
+    if (drawDone) return;
+    e.preventDefault();
+    draw.setPointerCapture(e.pointerId);
+    sizeDraw();
+    drawing = true;
+    pts = [localPoint(e)];
+    drawScore.className = "sketch-score";
+    drawScore.textContent = "";
+    drawNote.textContent = "";
+  });
+  draw.addEventListener("pointermove", (e) => {
+    if (!drawing) return;
+    const p = localPoint(e), q = pts[pts.length - 1];
+    if (Math.hypot(p.x - q.x, p.y - q.y) < 2) return;
+    pts.push(p);
+    dctx.clearRect(0, 0, draw.width, draw.height);
+    drawPath("#e9dcb8", 4);
+  });
+  function endDraw() {
+    if (!drawing) return;
+    drawing = false;
+    const res = scoreCircle();
+    if (res.msg) { drawNote.textContent = res.msg; return; }
+    const pct = Math.round(res.score * 100);
+    drawScore.className = "sketch-score big";
+    drawScore.textContent = `${pct}%`;
+    dctx.clearRect(0, 0, draw.width, draw.height);
+    // Show the perfect circle it was trying to be
+    dctx.strokeStyle = "rgba(185,151,91,0.5)"; dctx.lineWidth = 2; dctx.setLineDash([6, 8]);
+    dctx.beginPath(); dctx.arc(res.cx, res.cy, res.mean, 0, Math.PI * 2); dctx.stroke();
+    dctx.setLineDash([]);
+    drawPath(res.score >= ROUND ? "#b9975b" : "#e9dcb8", 4);
+    if (res.score >= ROUND) {
+      drawDone = true;
+      drawNote.textContent = "Round enough.";
+      setTimeout(next, 900);
+    } else {
+      drawNote.textContent = `Needs ${Math.round(ROUND * 100)}%. Try again.`;
+    }
+  }
+  draw.addEventListener("pointerup", endDraw);
+  draw.addEventListener("pointercancel", endDraw);
+
+  // Step 8: press and hold until the ring closes. The whole screen charges up while you hold.
   const hold = document.getElementById("hold");
   const ring = hold.querySelector(".ring");
   const RING = 2 * Math.PI * 54;
   const label = hold.querySelector(".label");
   const HOLD_MS = 1600;
   let holdStart = null, raf = null, held = false;
+  const fx = document.getElementById("fx");
+  const fctx = fx.getContext("2d");
+  let sparks = [], waves = [], holdK = 0, fxRaf = null, flashA = 0;
+  function holdCenter() {
+    const r = hold.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  function fxLoop() {
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    if (fx.width !== Math.round(innerWidth * d)) { fx.width = Math.round(innerWidth * d); fx.height = Math.round(innerHeight * d); }
+    fctx.setTransform(d, 0, 0, d, 0, 0);
+    fctx.clearRect(0, 0, innerWidth, innerHeight);
+    const c = holdCenter(), far = Math.hypot(innerWidth, innerHeight);
+    // A gold glow that grows out from the button
+    if (holdK > 0) {
+      const g = fctx.createRadialGradient(c.x, c.y, 40, c.x, c.y, 80 + far * 0.6 * holdK);
+      g.addColorStop(0, `rgba(185,151,91,${0.38 * holdK})`);
+      g.addColorStop(1, "rgba(185,151,91,0)");
+      fctx.fillStyle = g;
+      fctx.fillRect(0, 0, innerWidth, innerHeight);
+    }
+    // While holding, sparks stream in from the edges, faster as the ring fills
+    if (holdStart !== null) {
+      const n = 1 + Math.floor(holdK * 7);
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, dist = far * (0.45 + Math.random() * 0.25);
+        sparks.push({ x: c.x + Math.cos(a) * dist, y: c.y + Math.sin(a) * dist, a, v: 4 + holdK * 10, life: 1, out: false });
+      }
+    }
+    fctx.lineCap = "round";
+    sparks = sparks.filter((s) => {
+      const dir = s.out ? 1 : -1;
+      const vx = Math.cos(s.a) * s.v * dir, vy = Math.sin(s.a) * s.v * dir;
+      s.x += vx; s.y += vy;
+      if (!s.out) {
+        if (Math.hypot(s.x - c.x, s.y - c.y) < 66) return false; // absorbed by the ring
+        s.v *= 1.03;
+      } else {
+        s.v *= 0.95; s.life -= 0.022;
+      }
+      if (holdStart === null && !s.out && !held) s.life -= 0.06; // let go: the sparks die out
+      if (s.life <= 0) return false;
+      fctx.strokeStyle = `rgba(233,220,184,${0.75 * s.life})`;
+      fctx.lineWidth = s.out ? 2.5 : 1.6;
+      fctx.beginPath();
+      fctx.moveTo(s.x, s.y);
+      fctx.lineTo(s.x - vx * 3, s.y - vy * 3);
+      fctx.stroke();
+      return true;
+    });
+    // Shockwaves and a flash when it completes
+    waves = waves.filter((w) => {
+      w.r += (far - w.r) * 0.06 + 6;
+      w.life -= 0.018;
+      if (w.life <= 0) return false;
+      fctx.strokeStyle = `rgba(185,151,91,${w.life})`;
+      fctx.lineWidth = 2 + 10 * w.life;
+      fctx.beginPath(); fctx.arc(c.x, c.y, w.r, 0, Math.PI * 2); fctx.stroke();
+      return true;
+    });
+    if (flashA > 0) {
+      fctx.fillStyle = `rgba(233,220,184,${flashA})`;
+      fctx.fillRect(0, 0, innerWidth, innerHeight);
+      flashA = Math.max(0, flashA - 0.03);
+    }
+    if (held && !sparks.length && !waves.length && flashA === 0) holdK = Math.max(0, holdK - 0.04);
+    if (holdStart !== null || sparks.length || waves.length || flashA > 0 || holdK > 0) {
+      fxRaf = requestAnimationFrame(fxLoop);
+    } else {
+      fxRaf = null;
+      fctx.clearRect(0, 0, innerWidth, innerHeight);
+    }
+  }
+  function runFx() { if (!reduced && fxRaf === null) fxRaf = requestAnimationFrame(fxLoop); }
+  function burst() {
+    const c = holdCenter();
+    for (let i = 0; i < 90; i++) {
+      const a = Math.random() * Math.PI * 2;
+      sparks.push({ x: c.x + Math.cos(a) * 60, y: c.y + Math.sin(a) * 60, a, v: 8 + Math.random() * 16, life: 1, out: true });
+    }
+    waves.push({ r: 66, life: 1 }, { r: 30, life: 0.7 });
+    flashA = 0.35;
+    if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
+    runFx();
+  }
   function tick(t) {
     const k = Math.min(1, (t - holdStart) / HOLD_MS);
     ring.style.strokeDashoffset = String(RING * (1 - k));
+    holdK = k;
     if (k >= 1) {
       held = true;
+      holdStart = null;
+      document.body.classList.remove("charging");
+      burst();
       hold.classList.add("full");
       hold.classList.remove("pressing");
       label.textContent = "Come in";
@@ -324,18 +600,22 @@
     if (e) e.preventDefault();
     holdStart = performance.now();
     hold.classList.add("pressing");
+    document.body.classList.add("charging");
     raf = requestAnimationFrame(tick);
+    runFx();
   }
   function letGo() {
     if (held || holdStart === null) return;
     cancelAnimationFrame(raf);
     holdStart = null;
     hold.classList.remove("pressing");
+    document.body.classList.remove("charging");
     // let go early and the ring unwinds
     const from = parseFloat(ring.style.strokeDashoffset || RING), t0 = performance.now();
     (function unwind(t) {
       const k = Math.min(1, (t - t0) / 300);
       ring.style.strokeDashoffset = String(from + (RING - from) * k);
+      holdK = 1 - (from + (RING - from) * k) / RING;
       if (k < 1 && holdStart === null) requestAnimationFrame(unwind);
     })(t0);
   }

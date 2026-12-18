@@ -298,6 +298,87 @@ body.open .gate { opacity: 0; visibility: hidden; }
 .hold.full .label { color: var(--page); font-size: 20px; }
 .hold:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
 
+
+/* Step 5: memory pads */
+.pads {
+  display: grid;
+  grid-template-columns: repeat(2, 92px);
+  gap: 14px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+.pad {
+  width: 92px;
+  height: 92px;
+  border-radius: 22px;
+  border: 1px solid rgba(185, 151, 91, 0.7);
+  background: rgba(185, 151, 91, 0.1);
+  cursor: pointer;
+  transition: background 120ms ease, transform 120ms ease, box-shadow 160ms ease;
+}
+.pad:disabled { cursor: default; }
+.pad:not(:disabled):hover { background: rgba(185, 151, 91, 0.2); }
+.pad.lit {
+  background: var(--cover);
+  box-shadow: 0 0 28px 4px rgba(185, 151, 91, 0.55);
+  transform: scale(1.04);
+}
+.pad.miss { background: rgba(233, 220, 184, 0.08); border-color: rgba(233, 220, 184, 0.4); animation: shake 300ms ease; }
+.pad:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* Step 6: reaction */
+.react {
+  width: 100%;
+  height: 200px;
+  border-radius: 18px;
+  border: 1px solid rgba(185, 151, 91, 0.7);
+  background: transparent;
+  color: var(--ink);
+  font: italic 400 30px "Instrument Serif", Georgia, serif;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.react.waiting { background: rgba(185, 151, 91, 0.08); color: rgba(233, 220, 184, 0.6); }
+.react.now { background: var(--cover); border-color: var(--cover); color: var(--page); font-size: 44px; }
+.react.early { animation: shake 300ms ease; }
+.react:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+/* Step 7: draw a circle */
+.sketch {
+  position: relative;
+  height: 280px;
+  border: 1px solid rgba(185, 151, 91, 0.7);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.sketch canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.sketch-score {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: rgba(233, 220, 184, 0.45);
+  font-style: italic;
+  font-size: 24px;
+}
+.sketch-score.big { color: var(--ink); font-size: 46px; font-style: normal; font-variant-numeric: tabular-nums; }
+
+/* Hold: the screen charges up while you hold */
+#fx {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0; /* under the steps, over the headline */
+}
+h1, .count, .ask { transition: opacity 600ms ease, filter 600ms ease; }
+body.charging h1, body.charging .count, body.charging .ask { opacity: 0.25; filter: blur(1.5px); }
+
 #cover {
   position: fixed;
   inset: 0;
@@ -330,22 +411,7 @@ body.returning .intro .w, body.returning .cue { transition: none; }
 #reveal.gone { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .intro {
-  margin: 0.9em auto 0;
-  max-width: 24ch;
-  color: var(--text);
-  font-size: clamp(24px, 3.2vw, 38px);
-  line-height: 1.3;
-  font-style: normal;
-}
-.intro .w {
-  display: inline-block;
-  opacity: 0;
-  transform: translateY(0.4em);
-  transition: opacity 600ms ease, transform 600ms ease;
-}
-body.open .intro .w { opacity: 1; transform: none; }
-
-
-#cover { transition: none; }
+  .intro .w, .cue, .gate, #cover, .step { transition: none; animation: none; }
+  .slide-text { animation: none; }
+  #fx { display: none; }
 }
