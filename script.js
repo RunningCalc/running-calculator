@@ -72,8 +72,8 @@
     done = true;
     canvas.classList.add("gone");
     button.classList.add("gone");
-    // Once the cover clears, the intro writes itself in word by word.
-    setTimeout(() => document.body.classList.add("open"), reduced ? 0 : 500);
+    // Once the cover clears, the entry steps begin.
+    setTimeout(startGate, reduced ? 0 : 700);
   }
 
   // Wrap each word of the intro so it can appear in turn.
@@ -90,6 +90,120 @@
       if (i < words.length - 1) intro.appendChild(document.createTextNode(" "));
     });
   }
+
+  // ---------- Entry steps ----------
+  const gate = document.getElementById("gate");
+  const count = document.getElementById("count");
+  const steps = gate.querySelectorAll(".step");
+  let current = 0;
+
+  function show(i) {
+    current = i;
+    steps.forEach((s, k) => { s.hidden = k !== i; });
+    count.textContent = `Step ${i + 1} of ${steps.length}`;
+    const focusable = steps[i].querySelector("input, button");
+    if (focusable) focusable.focus({ preventScroll: true });
+  }
+
+  function next() {
+    if (current + 1 < steps.length) {
+      setTimeout(() => show(current + 1), 350);
+    } else {
+      // All done: the intro writes itself in word by word.
+      setTimeout(() => {
+        gate.setAttribute("aria-hidden", "true");
+        document.body.classList.add("open");
+      }, 400);
+    }
+  }
+
+  function startGate() {
+    gate.hidden = false;
+    show(0);
+  }
+
+  // Step 1: slide all the way across. Letting go early springs it back.
+  const slider = document.getElementById("slider");
+  let sliderDone = false;
+  function setFill() { slider.style.setProperty("--p", `${slider.value}%`); }
+  slider.addEventListener("input", setFill);
+  function release() {
+    if (sliderDone) return;
+    if (Number(slider.value) >= 97) {
+      sliderDone = true;
+      slider.value = 100; setFill();
+      slider.disabled = true;
+      next();
+      return;
+    }
+    // Spring back to the start
+    const start = Number(slider.value), t0 = performance.now();
+    (function back(t) {
+      const k = Math.min(1, (t - t0) / 250);
+      slider.value = start * (1 - k); setFill();
+      if (k < 1) requestAnimationFrame(back);
+    })(t0);
+  }
+  slider.addEventListener("pointerup", release);
+  slider.addEventListener("touchend", release);
+  slider.addEventListener("change", () => { if (Number(slider.value) >= 97) release(); });
+  slider.addEventListener("keyup", () => { if (Number(slider.value) >= 97) release(); });
+
+  // Step 2: the founding year
+  const note = document.getElementById("quiz-note");
+  gate.querySelectorAll(".choices button").forEach((b) => {
+    b.addEventListener("click", () => {
+      if (b.dataset.year === "1693") {
+        b.classList.add("right");
+        note.textContent = "Correct. Same 1693 as the scholarship.";
+        gate.querySelectorAll(".choices button").forEach((o) => (o.disabled = true));
+        setTimeout(next, 500);
+      } else {
+        b.classList.add("wrong");
+        b.disabled = true;
+        note.textContent = "Not quite. Try again.";
+      }
+    });
+  });
+
+  // Step 3: press and hold until the button fills
+  const hold = document.getElementById("hold");
+  const fill = hold.querySelector(".fill");
+  const label = hold.querySelector(".label");
+  const HOLD_MS = 1600;
+  let holdStart = null, raf = null, held = false;
+  function tick(t) {
+    const k = Math.min(1, (t - holdStart) / HOLD_MS);
+    fill.style.width = `${k * 100}%`;
+    if (k >= 1) {
+      held = true;
+      hold.classList.add("full");
+      label.textContent = "Come on in";
+      hold.disabled = true;
+      next();
+      return;
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  function press(e) {
+    if (held || holdStart !== null) return;
+    if (e) e.preventDefault();
+    holdStart = performance.now();
+    raf = requestAnimationFrame(tick);
+  }
+  function letGo() {
+    if (held || holdStart === null) return;
+    cancelAnimationFrame(raf);
+    holdStart = null;
+    fill.style.width = "0";
+  }
+  hold.addEventListener("pointerdown", press);
+  hold.addEventListener("pointerup", letGo);
+  hold.addEventListener("pointerleave", letGo);
+  hold.addEventListener("pointercancel", letGo);
+  hold.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) press(e); });
+  hold.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") letGo(); });
+  hold.addEventListener("contextmenu", (e) => e.preventDefault());
 
   canvas.addEventListener("pointermove", (e) => {
     // Mouse wipes on hover; touch and pen wipe while pressed.
