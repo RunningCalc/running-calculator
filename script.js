@@ -8,15 +8,15 @@
   const HINT = css.getPropertyValue("--hint").trim() || "#0f4a37";
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Remember visitors who already got through, so a reload goes straight to the page.
+  // Remember visitors who got through for this tab only: a reload skips the steps, closing the tab resets them.
   // Add ?again to the URL to see the whole entry sequence again.
   const KEY = "inanoglu-entered";
   const again = new URLSearchParams(location.search).has("again");
-  function remember() { try { localStorage.setItem(KEY, "1"); } catch (e) {} }
+  function remember() { try { sessionStorage.setItem(KEY, "1"); } catch (e) {} }
   let entered = false;
   try {
-    if (again) localStorage.removeItem(KEY);
-    entered = localStorage.getItem(KEY) === "1";
+    if (again) sessionStorage.removeItem(KEY);
+    entered = sessionStorage.getItem(KEY) === "1";
   } catch (e) {}
 
   let dpr = 1, last = null, strokes = 0, done = false;
