@@ -290,13 +290,123 @@
       clockDone = true;
       clockBtn.disabled = true;
       clockBtn.textContent = "Stopped";
-      clockNote.textContent = "Close enough.";
+      clockNote.textContent = s.toFixed(2) === "4.38" ? "Exactly 4.38." : "Close enough.";
       setTimeout(next, 600);
     } else {
       clockNote.textContent = s < GOAL ? "Too early. Try again." : "Too late. Try again.";
       clockBtn.textContent = "Start";
     }
   });
+
+  // Fermi question: estimate on a log slider, within a factor of 3 passes
+  const FERMI = [
+    ["How many times does a human heart beat in a lifetime?", 3e9, "about 3 billion"],
+    ["How many seconds are in a year?", 3.15e7, "about 31.5 million"],
+    ["How many breaths does a person take in a day?", 2e4, "about 20,000"],
+    ["How many miles is it from the Earth to the Moon?", 2.39e5, "about 239,000 miles"],
+    ["How many gallons of water fill an Olympic swimming pool?", 6.6e5, "about 660,000 gallons"],
+    ["How many hairs are on a typical human head?", 1e5, "about 100,000"],
+    ["How many McDonald's restaurants are there worldwide?", 4.3e4, "about 43,000"],
+    ["How many words are in all seven Harry Potter books?", 1.08e6, "about 1.1 million"],
+    ["How many pennies stacked up would reach the top of the Washington Monument?", 1.11e5, "about 110,000"],
+    ["How many Earths could fit inside the Sun?", 1.3e6, "about 1.3 million"],
+    ["How many people live in Virginia?", 8.8e6, "about 8.8 million"],
+    ["How many minutes does a person sleep in a year?", 1.75e5, "about 175,000, at 8 hours a night"],
+    ["How many bricks are in the Empire State Building?", 1e7, "about 10 million"],
+    ["How many steps does it take to run a marathon?", 4e4, "roughly 40,000"],
+    ["How many golf balls would fit inside a school bus?", 5e5, "roughly 500,000"],
+    ["How many days old is someone on their 20th birthday?", 7305, "about 7,300"],
+  ];
+  const fermi = document.getElementById("fermi");
+  const fermiQ = document.getElementById("fermi-q");
+  const fermiGuess = document.getElementById("fermi-guess");
+  const fermiGo = document.getElementById("fermi-go");
+  const fermiNote = document.getElementById("fermi-note");
+  let fq = null, fermiDone = false;
+  function fmt(v) {
+    if (v >= 1e9) return `${Number((v / 1e9).toPrecision(2))} billion`;
+    if (v >= 1e6) return `${Number((v / 1e6).toPrecision(2))} million`;
+    return Number(v.toPrecision(2)).toLocaleString("en-US");
+  }
+  const fermiValue = () => Math.pow(10, Number(fermi.value) / 100);
+  function setFermi() {
+    fermi.style.setProperty("--p", `${fermi.value / 10}%`);
+    fermiGuess.textContent = fmt(fermiValue());
+    fermi.setAttribute("aria-valuetext", fmt(fermiValue()));
+  }
+  function newFermi() {
+    let q;
+    do { q = FERMI[Math.floor(Math.random() * FERMI.length)]; } while (q === fq);
+    fq = q;
+    fermiQ.textContent = q[0];
+    // Start somewhere at least 10x off the answer, so the starting spot never passes
+    let v;
+    do { v = 100 + Math.floor(Math.random() * 800); } while (Math.abs(v / 100 - Math.log10(q[1])) < 1);
+    fermi.value = v; setFermi();
+    fermiNote.textContent = "Within a factor of 3 counts.";
+    fermiGo.disabled = false;
+  }
+  fermi.addEventListener("input", setFermi);
+  fermiGo.addEventListener("click", () => {
+    if (fermiDone) return;
+    const off = Math.abs(Math.log10(fermiValue()) - Math.log10(fq[1]));
+    if (off <= Math.log10(3)) {
+      fermiDone = true;
+      fermiGo.disabled = true; fermi.disabled = true;
+      fermiNote.textContent = `Good estimate. It's ${fq[2]}.`;
+      setTimeout(next, 1400);
+    } else {
+      fermiGo.disabled = true;
+      fermiNote.textContent = `Off. It's ${fq[2]}. Here's another.`;
+      setTimeout(newFermi, 2200);
+    }
+  });
+  newFermi();
+
+  // Odd tile out: one tile is a slightly different shade, and it gets subtler each round
+  const tiles = document.getElementById("tiles");
+  const tilesNote = document.getElementById("tiles-note");
+  const ROUNDS = [{ n: 4, d: 12 }, { n: 5, d: 7 }, { n: 5, d: 4 }];
+  let round = 0, tilesLocked = false;
+  function buildTiles() {
+    const { n, d } = ROUNDS[round];
+    const odd = Math.floor(Math.random() * n * n);
+    const sign = Math.random() < 0.5 ? 1 : -1;
+    tiles.style.setProperty("--n", n);
+    tiles.innerHTML = "";
+    tilesNote.textContent = `Round ${round + 1} of ${ROUNDS.length}`;
+    tilesLocked = false;
+    for (let i = 0; i < n * n; i++) {
+      const t = document.createElement("button");
+      t.type = "button";
+      t.className = "tile";
+      t.setAttribute("aria-label", `Tile ${i + 1}`);
+      t.style.background = `hsl(38 40% ${i === odd ? 54 + sign * d : 54}%)`;
+      t.style.animationDelay = `${i * 12}ms`;
+      t.addEventListener("click", () => pickTile(t, i === odd, tiles.children[odd]));
+      tiles.appendChild(t);
+    }
+  }
+  function pickTile(t, right, oddTile) {
+    if (tilesLocked) return;
+    tilesLocked = true;
+    if (right) {
+      t.classList.add("found");
+      if (round + 1 < ROUNDS.length) {
+        round++;
+        setTimeout(() => { buildTiles(); tiles.firstChild.focus({ preventScroll: true }); }, 500);
+      } else {
+        tilesNote.textContent = "Sharp eyes.";
+        setTimeout(next, 600);
+      }
+    } else {
+      t.classList.add("miss");
+      oddTile.classList.add("found");
+      tilesNote.textContent = "Not that one. Back to round 1.";
+      setTimeout(() => { round = 0; buildTiles(); }, 1400);
+    }
+  }
+  buildTiles();
 
   // Step 5: watch a pattern on four pads, then repeat it
   const pads = Array.from(document.querySelectorAll(".pad"));

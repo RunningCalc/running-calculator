@@ -13,7 +13,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mahmut Inanoglu</title>
   <link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <main>
@@ -22,7 +22,7 @@
       <h1>Welcome.</h1>
       <div class="below">
       <div class="gate" id="gate" hidden>
-        <p class="count" id="count">Step 1 of 8</p>
+        <p class="count" id="count">Step 1 of 10</p>
 
         <div class="step" data-step="1">
           <p class="ask" id="ask-1">Slide to prove you're not a bot.</p>
@@ -52,13 +52,22 @@
         </div>
 
         <div class="step" data-step="4" hidden>
+          <p class="ask">Fermi question. <span id="fermi-q"></span></p>
+          <p class="guess" id="fermi-guess" aria-hidden="true">100,000</p>
+          <input class="range" id="fermi" type="range" min="0" max="1000" value="500" aria-label="Your estimate">
+          <div class="scale" aria-hidden="true"><span>1</span><span>100,000</span><span>10 billion</span></div>
+          <button type="button" class="go" id="fermi-go">Lock it in</button>
+          <p class="note" id="fermi-note" aria-live="polite">Within a factor of 3 counts.</p>
+        </div>
+
+        <div class="step" data-step="5" hidden>
           <p class="ask">Stop the clock at exactly 4.38 seconds.</p>
           <p class="clock" id="clock" aria-live="off">0.00</p>
           <button type="button" class="go wide" id="clock-btn">Start</button>
           <p class="note" id="clock-note" aria-live="polite"></p>
         </div>
 
-        <div class="step" data-step="5" hidden>
+        <div class="step" data-step="6" hidden>
           <p class="ask">Watch the pattern, then repeat it.</p>
           <div class="pads" id="pads">
             <button type="button" class="pad" data-i="0" aria-label="Top left" disabled></button>
@@ -70,13 +79,19 @@
           <p class="note" id="memory-note" aria-live="polite"></p>
         </div>
 
-        <div class="step" data-step="6" hidden>
+        <div class="step" data-step="7" hidden>
+          <p class="ask">Find the tile that's a different shade.</p>
+          <div class="tiles" id="tiles"></div>
+          <p class="note" id="tiles-note" aria-live="polite">Round 1 of 3</p>
+        </div>
+
+        <div class="step" data-step="8" hidden>
           <p class="ask">Tap the box the moment it turns gold.</p>
           <button type="button" class="react" id="react"><span id="react-text">Tap to start</span></button>
           <p class="note" id="react-note" aria-live="polite"></p>
         </div>
 
-        <div class="step" data-step="7" hidden>
+        <div class="step" data-step="9" hidden>
           <p class="ask">Draw a circle. It has to be at least 80% round.</p>
           <div class="sketch">
             <canvas id="draw" aria-label="Drawing area"></canvas>
@@ -85,7 +100,7 @@
           <p class="note" id="draw-note" aria-live="polite"></p>
         </div>
 
-        <div class="step" data-step="8" hidden>
+        <div class="step" data-step="10" hidden>
           <p class="ask">Last one. Press and hold until the ring closes.</p>
           <button type="button" class="hold" id="hold" aria-label="Press and hold to enter">
             <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -111,6 +126,6 @@
   <canvas id="cover" aria-hidden="true"></canvas>
   <button id="reveal" type="button">Reveal</button>
 
-  <script src="script.js?v=15"></script>
+  <script src="script.js?v=16"></script>
 </body>
 </html>
