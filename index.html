@@ -13,7 +13,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mahmut Inanoglu</title>
   <link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <main>
@@ -43,8 +43,9 @@
         </div>
 
         <div class="step" data-step="3" hidden>
-          <p class="ask">Tap all five targets before time runs out.</p>
+          <p class="ask">Hit all eight targets before they shrink away. Misses cost time.</p>
           <div class="arena" id="arena">
+            <span class="hits" id="hits" aria-live="off"></span>
             <button type="button" class="go" id="targets-go">Start</button>
           </div>
           <div class="timer" aria-hidden="true"><span id="timer-bar"></span></div>
@@ -86,8 +87,9 @@
         </div>
 
         <div class="step" data-step="8" hidden>
-          <p class="ask">Tap the box the moment it turns gold.</p>
+          <p class="ask">Three rounds. Tap the box the moment it turns gold, and don't fall for fakes.</p>
           <button type="button" class="react" id="react"><span id="react-text">Tap to start</span></button>
+          <div class="splits" id="splits" aria-hidden="true"><span></span><span></span><span></span></div>
           <p class="note" id="react-note" aria-live="polite"></p>
         </div>
 
@@ -126,6 +128,6 @@
   <canvas id="cover" aria-hidden="true"></canvas>
   <button id="reveal" type="button">Reveal</button>
 
-  <script src="script.js?v=16"></script>
+  <script src="script.js?v=17"></script>
 </body>
 </html>

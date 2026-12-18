@@ -186,55 +186,87 @@
     });
   });
 
-  // Step 3: tap five targets before the timer runs out, or start over
+  // Targets: eight in a row, each shrinking away. Let one vanish and you start over; missing costs time.
   const arena = document.getElementById("arena");
   const goTargets = document.getElementById("targets-go");
   const timerBar = document.getElementById("timer-bar");
   const targetsNote = document.getElementById("targets-note");
-  const TARGETS = 5, TIME_MS = 5000;
-  let left = 0, tStart = 0, tRaf = null, running = false;
+  const hits = document.getElementById("hits");
+  const TARGETS = 8, TIME_MS = 7000, PENALTY_MS = 400;
+  let left = 0, tStart = 0, tRaf = null, running = false, lastSpot = null;
 
-  let lastSpot = null;
+  function fxAt(cls, x, y, text) {
+    const el = document.createElement("span");
+    el.className = cls;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    if (text) el.textContent = text;
+    arena.appendChild(el);
+    el.addEventListener("animationend", () => el.remove());
+  }
+
   function spawnTarget() {
-    const w = arena.clientWidth, hgt = arena.clientHeight, pad = 34;
+    const n = TARGETS - left;                 // how many are already hit
+    const size = Math.round(54 - n * 2.6);    // each one a little smaller
+    const life = Math.round(1350 - n * 60);   // and a little quicker to vanish
+    const w = arena.clientWidth, hgt = arena.clientHeight, pad = size / 2 + 8;
     let x, y, tries = 0;
     do {
       x = pad + Math.random() * (w - 2 * pad);
-      y = pad + Math.random() * (hgt - 2 * pad);
+      y = pad + 24 + Math.random() * (hgt - 2 * pad - 24);
       tries++;
-    } while (tries < 50 && lastSpot && Math.hypot(lastSpot.x - x, lastSpot.y - y) < 120);
+    } while (tries < 50 && lastSpot && Math.hypot(lastSpot.x - x, lastSpot.y - y) < 130);
     lastSpot = { x, y };
     const t = document.createElement("button");
     t.type = "button";
     t.className = "target";
-    t.setAttribute("aria-label", `Target ${TARGETS - left + 1} of ${TARGETS}`);
+    t.setAttribute("aria-label", `Target ${n + 1} of ${TARGETS}`);
     t.style.left = `${x}px`;
     t.style.top = `${y}px`;
-    t.addEventListener("pointerdown", (e) => { e.preventDefault(); hitTarget(t); });
-    t.addEventListener("click", () => hitTarget(t));
+    t.style.setProperty("--size", `${size}px`);
+    t.style.setProperty("--life", `${life}ms`);
+    t.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); hitTarget(t, x, y); });
+    t.addEventListener("click", () => hitTarget(t, x, y));
+    t.addEventListener("animationend", (e) => {
+      if (e.animationName === "shrink" && running && !t.classList.contains("hit")) failTargets("One got away. Try again.");
+    });
     arena.appendChild(t);
     t.focus({ preventScroll: true });
   }
 
-  function hitTarget(t) {
+  function hitTarget(t, x, y) {
     if (!running || t.classList.contains("hit")) return;
     t.classList.add("hit");
-    setTimeout(() => t.remove(), 250);
+    fxAt("burst", x, y);
+    setTimeout(() => t.remove(), 200);
     left--;
+    hits.textContent = `${TARGETS - left} / ${TARGETS}`;
     if (left === 0) {
       running = false;
       cancelAnimationFrame(tRaf);
-      targetsNote.textContent = "Nice.";
-      setTimeout(next, 400);
+      const secs = ((performance.now() - tStart) / 1000).toFixed(2);
+      targetsNote.textContent = `All eight in ${secs} seconds.`;
+      setTimeout(next, 700);
     } else {
-      spawnTarget(); // the next one appears somewhere else
+      spawnTarget();
     }
   }
 
+  // Tapping empty space costs time
+  arena.addEventListener("pointerdown", (e) => {
+    if (!running || e.target !== arena) return;
+    const r = arena.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    fxAt("ripple", x, y);
+    fxAt("penalty", x, y, "\u22120.4s");
+    arena.classList.remove("flash"); void arena.offsetWidth; arena.classList.add("flash");
+    tStart -= PENALTY_MS;
+  });
+
   function runTimer(t) {
-    const k = Math.min(1, (t - tStart) / TIME_MS);
+    const k = Math.min(1, (performance.now() - tStart) / TIME_MS);
     timerBar.style.transform = `scaleX(${1 - k})`;
-    if (k >= 1) { failTargets(); return; }
+    if (k >= 1) { failTargets("Out of time. Try again."); return; }
     tRaf = requestAnimationFrame(runTimer);
   }
 
@@ -243,6 +275,7 @@
     goTargets.hidden = true;
     targetsNote.textContent = "";
     left = TARGETS;
+    hits.textContent = `0 / ${TARGETS}`;
     running = true;
     lastSpot = null;
     spawnTarget();
@@ -250,11 +283,13 @@
     tRaf = requestAnimationFrame(runTimer);
   }
 
-  function failTargets() {
+  function failTargets(msg) {
     running = false;
+    cancelAnimationFrame(tRaf);
     arena.querySelectorAll(".target").forEach((t) => t.remove());
     timerBar.style.transform = "scaleX(1)";
-    targetsNote.textContent = "Too slow. Try again.";
+    hits.textContent = "";
+    targetsNote.textContent = msg;
     goTargets.textContent = "Retry";
     goTargets.hidden = false;
     goTargets.focus({ preventScroll: true });
@@ -463,45 +498,76 @@
   });
   memoryGo.addEventListener("click", playSequence);
 
-  // Step 6: reaction time. Tapping before the box turns gold starts over.
+  // Reaction: three rounds, average under 380 ms. Pale flashes are fakes; tapping one restarts that round.
   const react = document.getElementById("react");
   const reactText = document.getElementById("react-text");
   const reactNote = document.getElementById("react-note");
-  const REACT_MS = 400;
-  let reactState = "idle", reactTimer = null, goAt = 0;
+  const splitEls = Array.from(document.querySelectorAll("#splits span"));
+  const ROUNDS_R = 3, AVG_MS = 380, GUESS_MS = 100;
+  let rState = "idle", rRound = 0, rTimes = [], rTimers = [], goAt = 0;
+  const later = (fn, ms) => rTimers.push(setTimeout(fn, ms));
+  function clearR() { rTimers.forEach(clearTimeout); rTimers = []; }
+  function setBox(cls, text) { react.className = `react ${cls}`.trim(); reactText.textContent = text; }
+  function markSplits() {
+    splitEls.forEach((el, i) => {
+      el.textContent = rTimes[i] ? `${rTimes[i]} ms` : "";
+      el.classList.toggle("set", !!rTimes[i]);
+      el.classList.toggle("on", i === rRound && rState !== "done");
+    });
+  }
+  function startRound() {
+    clearR();
+    rState = "waiting";
+    setBox("waiting", `Round ${rRound + 1}. Wait for gold`);
+    reactNote.textContent = "";
+    markSplits();
+    let at = 900 + Math.random() * 1600;
+    // Sometimes one or two pale fakes come first
+    const fakes = Math.random() < 0.6 ? 1 + (Math.random() < 0.35 ? 1 : 0) : 0;
+    for (let f = 0; f < fakes; f++) {
+      later(() => { rState = "fake"; setBox("waiting fake", "Not yet"); }, at);
+      later(() => { rState = "waiting"; setBox("waiting", `Round ${rRound + 1}. Wait for gold`); }, at + 380);
+      at += 380 + 500 + Math.random() * 1100;
+    }
+    later(() => { rState = "now"; setBox("now", "Now!"); goAt = performance.now(); }, at);
+  }
+  function early(msg) {
+    clearR();
+    rState = "retry";
+    setBox("early", `Tap to redo round ${rRound + 1}`);
+    reactNote.textContent = msg;
+  }
   function reactPress(e) {
     if (e) e.preventDefault();
-    if (reactState === "idle") {
-      reactState = "waiting";
-      react.className = "react waiting";
-      reactText.textContent = "Wait for it";
-      reactNote.textContent = "";
-      reactTimer = setTimeout(() => {
-        reactState = "now";
-        react.className = "react now";
-        reactText.textContent = "Now!";
-        goAt = performance.now();
-      }, 1200 + Math.random() * 2600);
-    } else if (reactState === "waiting") {
-      clearTimeout(reactTimer);
-      reactState = "idle";
-      react.className = "react early";
-      reactText.textContent = "Tap to try again";
-      reactNote.textContent = "Too soon. Wait for the gold.";
-    } else if (reactState === "now") {
-      const ms = Math.round(performance.now() - goAt);
-      if (ms <= REACT_MS) {
-        reactState = "done";
-        react.disabled = true;
-        reactText.textContent = `${ms} ms`;
-        reactNote.textContent = "Quick.";
-        setTimeout(next, 700);
-      } else {
-        reactState = "idle";
-        react.className = "react";
-        reactText.textContent = `${ms} ms`;
-        reactNote.textContent = `Under ${REACT_MS} ms to pass. Tap to try again.`;
-      }
+    if (rState === "idle" || rState === "retry") { startRound(); return; }
+    if (rState === "waiting") { early("Too soon. Wait for the gold."); return; }
+    if (rState === "fake") { early("That was a fake."); return; }
+    if (rState !== "now") return;
+    const ms = Math.round(performance.now() - goAt);
+    if (ms < GUESS_MS) { early("That was a guess. Wait for the gold."); return; }
+    rTimes[rRound] = ms;
+    rRound++;
+    if (rRound < ROUNDS_R) {
+      rState = "between";
+      setBox("", `${ms} ms`);
+      markSplits();
+      later(startRound, 900);
+      return;
+    }
+    const avg = Math.round(rTimes.reduce((x, y) => x + y, 0) / ROUNDS_R);
+    rState = "done";
+    markSplits();
+    if (avg <= AVG_MS) {
+      setBox("now", `${avg} ms`);
+      react.disabled = true;
+      reactNote.textContent = `Average ${avg} ms. Quick.`;
+      setTimeout(next, 900);
+    } else {
+      setBox("", `${avg} ms`);
+      reactNote.textContent = `Average ${avg} ms. Needs under ${AVG_MS}. Tap to go again.`;
+      rRound = 0; rTimes = [];
+      rState = "idle";
+      setTimeout(markSplits, 1200);
     }
   }
   react.addEventListener("pointerdown", reactPress);
