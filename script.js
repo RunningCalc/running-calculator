@@ -8,6 +8,17 @@
   const HINT = css.getPropertyValue("--hint").trim() || "#0f4a37";
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Remember visitors who already got through, so a reload goes straight to the page.
+  // Add ?again to the URL to see the whole entry sequence again.
+  const KEY = "inanoglu-entered";
+  const again = new URLSearchParams(location.search).has("again");
+  function remember() { try { localStorage.setItem(KEY, "1"); } catch (e) {} }
+  let entered = false;
+  try {
+    if (again) localStorage.removeItem(KEY);
+    entered = localStorage.getItem(KEY) === "1";
+  } catch (e) {}
+
   let dpr = 1, last = null, strokes = 0, done = false;
 
   function paint() {
@@ -110,6 +121,7 @@
       setTimeout(() => show(current + 1), 350);
     } else {
       // All done: the intro writes itself in word by word.
+      remember();
       setTimeout(() => {
         gate.setAttribute("aria-hidden", "true");
         document.body.classList.add("open");
@@ -215,6 +227,16 @@
   canvas.addEventListener("pointerup", () => { last = null; check(); });
   button.addEventListener("click", finish);
   window.addEventListener("resize", () => { if (!done) paint(); });
+
+  if (entered) {
+    // Skip the cover and the steps entirely
+    done = true;
+    canvas.classList.add("gone");
+    button.classList.add("gone");
+    gate.setAttribute("aria-hidden", "true");
+    document.body.classList.add("open", "returning");
+    return;
+  }
 
   if (reduced) { finish(); return; }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (strokes === 0) paint(); });

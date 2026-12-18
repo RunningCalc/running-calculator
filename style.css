@@ -203,6 +203,9 @@ body.open .gate { opacity: 0; visibility: hidden; }
   transition: opacity 900ms ease;
 }
 #cover.gone { opacity: 0; pointer-events: none; }
+/* Returning visitors: no fades, the page is just there */
+body.returning #cover { display: none; }
+body.returning .intro .w, body.returning .cue { transition: none; }
 
 /* Keyboard and screen reader path to the same result */
 #reveal {
