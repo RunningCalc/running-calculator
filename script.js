@@ -138,13 +138,20 @@
   // Step 1: slide all the way across. Letting go early springs it back.
   const slider = document.getElementById("slider");
   let sliderDone = false;
-  function setFill() { slider.style.setProperty("--p", `${slider.value}%`); }
+  const slide = document.getElementById("slide");
+  const slideText = document.getElementById("slide-text");
+  function setFill() {
+    slider.style.setProperty("--p", `${slider.value}%`);
+    slideText.style.opacity = String(Math.max(0, 1 - slider.value / 45)); // words fade as you drag
+  }
   slider.addEventListener("input", setFill);
   function release() {
     if (sliderDone) return;
     if (Number(slider.value) >= 97) {
       sliderDone = true;
       slider.value = 100; setFill();
+      slide.classList.add("done");
+      slideText.textContent = "verified";
       slider.disabled = true;
       next();
       return;
@@ -293,17 +300,19 @@
 
   // Step 5: press and hold until the button fills
   const hold = document.getElementById("hold");
-  const fill = hold.querySelector(".fill");
+  const ring = hold.querySelector(".ring");
+  const RING = 2 * Math.PI * 54;
   const label = hold.querySelector(".label");
   const HOLD_MS = 1600;
   let holdStart = null, raf = null, held = false;
   function tick(t) {
     const k = Math.min(1, (t - holdStart) / HOLD_MS);
-    fill.style.width = `${k * 100}%`;
+    ring.style.strokeDashoffset = String(RING * (1 - k));
     if (k >= 1) {
       held = true;
       hold.classList.add("full");
-      label.textContent = "Come on in";
+      hold.classList.remove("pressing");
+      label.textContent = "Come in";
       hold.disabled = true;
       next();
       return;
@@ -314,13 +323,21 @@
     if (held || holdStart !== null) return;
     if (e) e.preventDefault();
     holdStart = performance.now();
+    hold.classList.add("pressing");
     raf = requestAnimationFrame(tick);
   }
   function letGo() {
     if (held || holdStart === null) return;
     cancelAnimationFrame(raf);
     holdStart = null;
-    fill.style.width = "0";
+    hold.classList.remove("pressing");
+    // let go early and the ring unwinds
+    const from = parseFloat(ring.style.strokeDashoffset || RING), t0 = performance.now();
+    (function unwind(t) {
+      const k = Math.min(1, (t - t0) / 300);
+      ring.style.strokeDashoffset = String(from + (RING - from) * k);
+      if (k < 1 && holdStart === null) requestAnimationFrame(unwind);
+    })(t0);
   }
   hold.addEventListener("pointerdown", press);
   hold.addEventListener("pointerup", letGo);

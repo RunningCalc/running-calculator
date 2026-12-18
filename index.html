@@ -13,7 +13,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mahmut Inanoglu</title>
   <link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <main>
@@ -26,7 +26,10 @@
 
         <div class="step" data-step="1">
           <p class="ask" id="ask-1">Slide to prove you're not a bot.</p>
-          <input class="slider" id="slider" type="range" min="0" max="100" value="0" aria-labelledby="ask-1">
+          <div class="slide" id="slide">
+            <span class="slide-text" id="slide-text" aria-hidden="true">slide to verify</span>
+            <input class="slider" id="slider" type="range" min="0" max="100" value="0" aria-labelledby="ask-1">
+          </div>
         </div>
 
         <div class="step" data-step="2" hidden>
@@ -56,8 +59,14 @@
         </div>
 
         <div class="step" data-step="5" hidden>
-          <p class="ask">Last one. Press and hold until it fills.</p>
-          <button type="button" class="hold" id="hold"><span class="fill"></span><span class="label">Hold to enter</span></button>
+          <p class="ask">Last one. Press and hold until the ring closes.</p>
+          <button type="button" class="hold" id="hold" aria-label="Press and hold to enter">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-bg" cx="60" cy="60" r="54"></circle>
+              <circle class="ring" cx="60" cy="60" r="54"></circle>
+            </svg>
+            <span class="core"><span class="label">Hold</span></span>
+          </button>
         </div>
       </div>
       <p class="intro">Hi! I'm Mahmut Inanoglu. I'm a sophomore 1693 Scholar majoring in Math and Econ at William &amp; Mary.</p>
@@ -74,6 +83,6 @@
   <canvas id="cover" aria-hidden="true"></canvas>
   <button id="reveal" type="button">Reveal</button>
 
-  <script src="script.js?v=13"></script>
+  <script src="script.js?v=14"></script>
 </body>
 </html>
