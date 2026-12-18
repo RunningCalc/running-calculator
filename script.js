@@ -192,7 +192,7 @@
   const timerBar = document.getElementById("timer-bar");
   const targetsNote = document.getElementById("targets-note");
   const hits = document.getElementById("hits");
-  const TARGETS = 8, TIME_MS = 7000, PENALTY_MS = 400;
+  const TARGETS = 8, TIME_MS = 8500, PENALTY_MS = 300;
   let left = 0, tStart = 0, tRaf = null, running = false, lastSpot = null;
 
   function fxAt(cls, x, y, text) {
@@ -207,8 +207,8 @@
 
   function spawnTarget() {
     const n = TARGETS - left;                 // how many are already hit
-    const size = Math.round(54 - n * 2.6);    // each one a little smaller
-    const life = Math.round(1350 - n * 60);   // and a little quicker to vanish
+    const size = Math.round(58 - n * 2);    // each one a little smaller
+    const life = Math.round(1650 - n * 50);   // and a little quicker to vanish
     const w = arena.clientWidth, hgt = arena.clientHeight, pad = size / 2 + 8;
     let x, y, tries = 0;
     do {
@@ -258,7 +258,7 @@
     const r = arena.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top;
     fxAt("ripple", x, y);
-    fxAt("penalty", x, y, "\u22120.4s");
+    fxAt("penalty", x, y, "\u22120.3s");
     arena.classList.remove("flash"); void arena.offsetWidth; arena.classList.add("flash");
     tStart -= PENALTY_MS;
   });
