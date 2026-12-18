@@ -3,7 +3,9 @@
   const canvas = document.getElementById("cover");
   const button = document.getElementById("reveal");
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  const COVER = getComputedStyle(document.documentElement).getPropertyValue("--cover").trim() || "#1d2b45";
+  const css = getComputedStyle(document.documentElement);
+  const COVER = css.getPropertyValue("--cover").trim() || "#b9975b";
+  const HINT = css.getPropertyValue("--hint").trim() || "#0f4a37";
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let dpr = 1, last = null, strokes = 0, done = false;
@@ -16,10 +18,12 @@
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = COVER;
     ctx.fillRect(0, 0, innerWidth, innerHeight);
-    ctx.fillStyle = "rgba(201, 210, 227, 0.55)";
+    ctx.fillStyle = HINT;
+    ctx.globalAlpha = 0.7;
     ctx.font = "italic 20px 'Instrument Serif', Georgia, serif";
     ctx.textAlign = "center";
     ctx.fillText("wipe to uncover", innerWidth / 2, innerHeight - 40);
+    ctx.globalAlpha = 1;
   }
 
   function brush(x, y) {
@@ -68,6 +72,23 @@
     done = true;
     canvas.classList.add("gone");
     button.classList.add("gone");
+    // Once the cover clears, the intro writes itself in word by word.
+    setTimeout(() => document.body.classList.add("open"), reduced ? 0 : 500);
+  }
+
+  // Wrap each word of the intro so it can appear in turn.
+  const intro = document.querySelector(".intro");
+  if (intro) {
+    const words = intro.textContent.trim().split(/\s+/);
+    intro.textContent = "";
+    words.forEach((word, i) => {
+      const span = document.createElement("span");
+      span.className = "w";
+      span.textContent = word;
+      span.style.transitionDelay = `${300 + i * 70}ms`;
+      intro.appendChild(span);
+      if (i < words.length - 1) intro.appendChild(document.createTextNode(" "));
+    });
   }
 
   canvas.addEventListener("pointermove", (e) => {
