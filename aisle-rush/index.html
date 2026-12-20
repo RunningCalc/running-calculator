@@ -1407,6 +1407,14 @@ $('pauseBtn').onclick=()=>{if(S.running)togglePause()};
 $('pResume').onclick=togglePause;
 $('pQuit').onclick=()=>{S.running=false;S.paused=false;toMenu()};
 
+// Keep hosting while the host's tab is hidden: browsers pause requestAnimationFrame in background tabs,
+// so a worker timer drives the simulation (no rendering) until the tab is visible again.
+let lastBg=performance.now();
+try{const bg=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'],{type:'text/javascript'})));
+  bg.onmessage=()=>{const now=performance.now();
+    if(!document.hidden||net.mode!=='host'||!S||!S.running||S.paused){lastBg=now;return}
+    const dt=Math.min(.05,(now-lastBg)/1000);lastBg=now;update(dt);
+    net.snapT-=dt;if(net.snapT<=0){net.snapT=1/15;netSend(snapshot())}}}catch(e){}
 let last=performance.now();
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;
