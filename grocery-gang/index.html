@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Grocery Gang</title>
+<meta name="description" content="Grocery Gang: a chaotic party game about shopping. Grab what's on your secret list, get it over the checkout line, and get out before the store closes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--coral:#F2583E;--mustard:#F7B733;--teal:#1E8C8A;--plum:#3B2348;--cream:#FFE9C9;--paper:#FFF6E8;--green:#2FB36B;--red:#E0443A;--blue:#4FA8E8;--orange:#F0A21E}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#F6E7D2;font-family:Nunito,system-ui,sans-serif;color:var(--plum);-webkit-user-select:none;user-select:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.h{font-family:Fredoka,Nunito,sans-serif;font-weight:700;letter-spacing:.01em}
+.screen{position:fixed;inset:0;display:none;z-index:5}
+.screen.on{display:block}
+.btn{font-family:Fredoka,sans-serif;font-weight:600;font-size:20px;color:var(--plum);background:var(--cream);border:3px solid var(--plum);border-radius:16px;padding:10px 22px;box-shadow:0 5px 0 var(--plum);cursor:pointer;transition:transform .08s,box-shadow .08s;white-space:nowrap}
+.btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--plum)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--plum)}
+.btn.coral{background:var(--coral);color:#fff}.btn.mustard{background:var(--mustard)}.btn.teal{background:var(--teal);color:#fff}.btn.green{background:var(--green);color:#fff}
+.btn.small{font-size:15px;padding:6px 14px;border-radius:12px;box-shadow:0 3px 0 var(--plum)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.card{background:var(--paper);border:3px solid var(--plum);border-radius:22px;box-shadow:0 7px 0 var(--plum)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-family:Fredoka,sans-serif;font-weight:600;border:3px solid var(--plum);border-radius:999px;padding:4px 14px;background:var(--cream);box-shadow:0 3px 0 var(--plum)}
+.back{position:absolute;left:24px;top:22px}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.dim{background:rgba(59,35,72,.42)}
+/* logo */
+.logo{font-family:Fredoka,sans-serif;font-weight:700;line-height:.88;text-align:center;color:var(--cream);-webkit-text-stroke:3px var(--plum);paint-order:stroke fill;text-shadow:0 8px 0 var(--coral),0 11px 0 var(--plum)}
+.logo .w{display:inline-block;width:.78em;height:.78em;border-radius:50%;background:radial-gradient(circle at 50% 50%,#F2583E 0 52%,#FFEDD4 53% 60%,#2E9E52 61% 72%,#1D6E38 73%);border:3px solid var(--plum);vertical-align:-.04em;position:relative;box-shadow:0 8px 0 var(--plum)}
+.logo .w:before{content:'';position:absolute;inset:30%;background:radial-gradient(circle,#2A1A1A 0 9%,transparent 11%) 0 0/50% 50%}
+.logo .banana{display:inline-block;transform:rotate(-14deg);font-size:.5em;color:#FFD23F;-webkit-text-stroke:2px var(--plum);text-shadow:0 4px 0 var(--plum);vertical-align:.5em;margin-left:.1em}
+/* splash + title */
+#splash{background:var(--plum);color:var(--cream)}
+#splash .center{gap:8px}
+#splash .studio{font-family:Fredoka;font-size:30px;font-weight:600;opacity:0;animation:fadeio 2.2s ease forwards}
+#splash .studio small{display:block;text-align:center;font-family:Nunito;font-size:14px;letter-spacing:.2em;opacity:.7;margin-top:6px;text-transform:uppercase}
+@keyframes fadeio{0%{opacity:0;transform:scale(.96)}25%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+#title .center{justify-content:space-between;padding:7vh 0 9vh}
+#title .logo{font-size:min(13vw,130px);animation:bob 2.6s ease-in-out infinite}
+#title .press{font-family:Fredoka;font-weight:600;font-size:22px;color:var(--plum);background:var(--cream);border:3px solid var(--plum);border-radius:999px;padding:6px 22px;box-shadow:0 4px 0 var(--plum);animation:blink 1.4s steps(2) infinite;margin-top:40px}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-1deg)}}
+@keyframes blink{50%{opacity:.35}}
+/* menu */
+#menu .col{position:absolute;right:7vw;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px;width:300px}
+#menu .logo{font-size:54px;margin-bottom:18px;white-space:nowrap}
+#menu .btn{text-align:left;font-size:22px}
+#menu .who{position:absolute;left:7vw;bottom:8vh}
+.namebox{font-family:Fredoka;font-size:20px;border:3px solid var(--plum);border-radius:14px;padding:8px 14px;background:var(--paper);color:var(--plum);width:220px;box-shadow:0 4px 0 var(--plum);outline:none}
+/* panels */
+.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:28px 32px;max-width:94vw;max-height:92vh;overflow:auto}
+.panel h2{font-family:Fredoka;font-size:34px;margin-bottom:14px}
+.howgrid{display:grid;grid-template-columns:repeat(3,230px);gap:18px}
+.how{padding:18px;background:var(--cream);border:3px solid var(--plum);border-radius:18px}
+.how .n{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--coral);color:#fff;font-family:Fredoka;font-weight:700;font-size:20px;border:3px solid var(--plum);margin-bottom:8px}
+.how h3{font-family:Fredoka;font-size:22px;margin-bottom:4px}.how p{font-size:15px;line-height:1.35}
+.keys{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px 18px;font-size:15px}
+kbd{font-family:Fredoka;font-weight:600;background:#fff;border:2px solid var(--plum);border-bottom-width:4px;border-radius:8px;padding:0 7px;margin-right:4px;font-size:14px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.opt{padding:18px;border:3px solid var(--plum);border-radius:18px;background:var(--cream);cursor:pointer;text-align:left}
+.opt.sel{background:var(--mustard);box-shadow:0 5px 0 var(--plum)}
+.opt h3{font-family:Fredoka;font-size:24px}.opt p{font-size:14px;margin-top:4px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0;border-top:2px dashed rgba(59,35,72,.25);font-weight:800}
+.seg{display:flex;gap:6px}.seg .btn{font-size:15px;padding:4px 12px;box-shadow:0 3px 0 var(--plum)}.seg .btn.sel{background:var(--teal);color:#fff}
+.code{font-family:Fredoka;font-size:40px;letter-spacing:.12em;text-transform:uppercase;text-align:center;width:300px}
+/* lobby */
+#lobby .top{position:absolute;left:24px;right:24px;top:20px;display:flex;align-items:center;gap:12px}
+#lobby .top .party{font-family:Fredoka;font-size:26px;font-weight:700;margin-right:auto;color:var(--plum)}
+.joincode{background:var(--plum);color:var(--cream);font-family:Fredoka;font-weight:700;font-size:22px;letter-spacing:.1em;border-radius:14px;padding:6px 16px;box-shadow:0 4px 0 #000}
+.joincode small{font-size:11px;letter-spacing:.2em;display:block;opacity:.7;font-weight:600}
+#tags{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-100%);font-family:Fredoka;font-weight:600;font-size:15px;background:var(--paper);border:3px solid var(--plum);border-radius:12px;padding:2px 10px;white-space:nowrap;box-shadow:0 3px 0 var(--plum);pointer-events:auto}
+.tag .ok{color:var(--green)}.tag .you{background:var(--mustard);border-radius:6px;padding:0 5px;margin-left:4px;font-size:12px}.tag .hst{background:var(--teal);color:#fff;border-radius:6px;padding:0 5px;margin-left:4px;font-size:12px}
+.tag .x{cursor:pointer;margin-left:6px;opacity:.6}
+.padlbl{position:absolute;transform:translate(-50%,0);font-family:Fredoka;font-weight:700;font-size:18px;color:#fff;-webkit-text-stroke:1px var(--plum);paint-order:stroke fill;text-shadow:0 3px 0 var(--plum);cursor:pointer;pointer-events:auto;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:12px}
+.padlbl:hover{background:rgba(255,255,255,.25)}
+.shape{width:18px;height:18px;border:2.5px solid var(--plum);display:inline-block}
+.shape.circle{border-radius:50%}.shape.triangle{width:0;height:0;border:none;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:19px solid #fff;filter:drop-shadow(0 0 1px var(--plum)) drop-shadow(0 0 1px var(--plum))}
+#lobby .bar{position:absolute;left:24px;right:24px;bottom:22px;display:flex;align-items:center;gap:12px;padding:10px 14px}
+.setting{display:flex;flex-direction:column;padding:2px 14px;border-right:2px dashed rgba(59,35,72,.3);cursor:pointer;border-radius:10px}
+.setting:hover{background:rgba(247,183,51,.3)}
+.setting small{font-size:11px;letter-spacing:.16em;font-weight:900;opacity:.7}.setting b{font-family:Fredoka;font-size:20px}
+#lobby .status{font-size:14px;font-weight:800;margin-left:auto;text-align:right;max-width:300px}
+/* fitting */
+#fitting .side{position:absolute;right:4vw;top:50%;transform:translateY(-50%);width:min(520px,52vw);padding:20px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs .t{font-family:Fredoka;font-weight:600;padding:5px 12px;border-radius:12px;border:3px solid var(--plum);background:var(--cream);cursor:pointer;font-size:15px}
+.tabs .t.sel{background:var(--coral);color:#fff}.tabs .t.off{opacity:.4;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cell{border:3px solid var(--plum);border-radius:16px;background:var(--cream);cursor:pointer;text-align:center;padding:4px 2px 6px;font-family:Fredoka;font-weight:600;font-size:14px}
+.cell img{width:100%;aspect-ratio:1;display:block}
+.cell.sel{background:var(--mustard);box-shadow:0 4px 0 var(--plum)}
+.fitinfo{margin-top:14px;display:flex;align-items:center;gap:14px}
+.fitinfo .d{flex:1;font-size:14px}.fitinfo b{font-family:Fredoka;font-size:20px;display:block}
+.note{font-size:13px;opacity:.75;margin-top:12px;font-weight:800}
+/* loading */
+#loading{background:var(--teal)}
+#loading .center{color:var(--cream)}
+.scanner{width:260px;height:90px;border:4px solid var(--plum);border-radius:16px;background:repeating-linear-gradient(90deg,var(--plum) 0 4px,transparent 4px 7px,var(--plum) 7px 9px,transparent 9px 14px,var(--plum) 14px 20px,transparent 20px 23px) 0 0/100% 100% no-repeat,var(--paper);position:relative;overflow:hidden;box-shadow:0 6px 0 var(--plum)}
+.scanner:after{content:'';position:absolute;top:0;bottom:0;width:6px;background:var(--coral);box-shadow:0 0 18px 6px rgba(242,88,62,.7);animation:scan 1s ease-in-out infinite alternate}
+@keyframes scan{from{left:0}to{left:calc(100% - 6px)}}
+#loading .h{font-size:30px;-webkit-text-stroke:1.5px var(--plum);paint-order:stroke fill;text-shadow:0 4px 0 var(--plum)}
+/* intro */
+#intro .roundtag{position:absolute;left:50%;top:22px;transform:translateX(-50%);text-align:center}
+#intro .roundtag small{font-family:Fredoka;font-weight:700;letter-spacing:.2em;font-size:16px;color:var(--cream);background:var(--plum);border-radius:10px;padding:3px 12px}
+#intro .roundtag div{font-family:Fredoka;font-weight:700;font-size:58px;color:var(--cream);-webkit-text-stroke:3px var(--plum);paint-order:stroke fill;text-shadow:0 6px 0 var(--coral),0 9px 0 var(--plum);margin-top:6px}
+#intro .vs{position:absolute;left:24px;top:30px;display:flex;flex-direction:column;gap:8px}
+#intro .vs .pill img{width:26px;height:26px;margin:-4px -4px -4px -6px}
+#intro .slist{position:absolute;right:28px;top:50%;transform:translateY(-50%);width:310px;padding:18px 20px}
+.slist h3{font-family:Fredoka;font-size:24px}
+.slist .li{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:2px dashed rgba(59,35,72,.2);font-weight:800;font-size:16px}
+.slist .li img{width:34px;height:34px}
+.dept{font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;border-radius:8px;padding:2px 7px;margin-left:auto;color:#fff}
+#intro .tip{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);padding:10px 18px;font-weight:800;max-width:640px;text-align:center}
+#intro .count{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:Fredoka;font-weight:700;font-size:160px;color:var(--mustard);-webkit-text-stroke:5px var(--plum);paint-order:stroke fill;text-shadow:0 10px 0 var(--plum)}
+#intro .tagline{font-family:Fredoka;font-weight:700;font-size:15px;margin-top:10px;color:var(--coral)}
+/* HUD */
+#hud{pointer-events:none}
+#hud .clip{position:absolute;left:18px;top:16px;width:250px;padding:30px 14px 12px;background:var(--paper);border:3px solid var(--plum);border-radius:16px;box-shadow:0 6px 0 var(--plum)}
+#hud .clip:before{content:'MY LIST';position:absolute;left:50%;top:-14px;transform:translateX(-50%);background:#9A6B47;color:#fff;font-family:Fredoka;font-weight:700;font-size:14px;letter-spacing:.14em;padding:4px 18px;border-radius:10px;border:3px solid var(--plum)}
+#hud .li{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;padding:2px 0}
+#hud .li img{width:30px;height:30px}
+#hud .li .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .li.done .nm{text-decoration:line-through;opacity:.55}
+.st{min-width:26px;height:26px;border-radius:13px;border:2.5px solid var(--plum);display:grid;place-items:center;font-family:Fredoka;font-size:13px;font-weight:700;background:#fff;padding:0 4px}
+.st.ok{background:var(--green);color:#fff}.st.dm{background:var(--mustard)}.st.held{background:var(--teal);color:#fff;font-size:10px}
+#hud .timer{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center}
+#hud .timer .t{font-family:Fredoka;font-weight:700;font-size:38px;background:var(--paper);border:3px solid var(--plum);border-radius:18px;padding:0 22px;box-shadow:0 5px 0 var(--plum);min-width:130px}
+#hud .timer .t.hot{background:var(--coral);color:#fff;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.06)}}
+#hud .timer small{display:inline-block;font-family:Fredoka;font-weight:700;letter-spacing:.16em;font-size:13px;margin-top:10px;color:var(--cream);background:var(--plum);border-radius:8px;padding:2px 10px}
+#hud .score{position:absolute;right:18px;top:16px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#hud .my{background:var(--mustard);border:3px solid var(--plum);border-radius:16px;padding:4px 18px;text-align:right;box-shadow:0 5px 0 var(--plum)}
+#hud .my small{font-size:11px;font-weight:900;letter-spacing:.16em}.my b{font-family:Fredoka;font-size:34px;display:block;line-height:1}
+#hud .feed{position:absolute;right:18px;top:270px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#hud .feed .pill{font-size:15px;animation:slidein .25s ease;background:var(--paper)}
+@keyframes slidein{from{transform:translateX(40px);opacity:0}}
+#hud .me{position:absolute;left:18px;bottom:18px;display:flex;align-items:flex-end;gap:10px}
+#hud .por{width:86px;height:86px;border-radius:22px;border:3px solid var(--plum);background:var(--cream);box-shadow:0 5px 0 var(--plum);overflow:hidden}
+#hud .por img{width:100%;height:100%}
+#hud .mates{display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
+#hud .mates .pill{font-size:14px;padding:2px 10px}
+#hud .mates .pill i{width:12px;height:12px;border-radius:50%;border:2px solid var(--plum);display:inline-block}
+#hud .held{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 16px 6px 8px}
+#hud .held img{width:48px;height:48px}#hud .held b{font-family:Fredoka;font-size:20px;display:block}#hud .held small{font-weight:800;font-size:13px}
+#hud .ctrls{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:10px}
+#hud .ctrls .pill{font-size:15px;background:var(--paper)}
+#hud .go{position:absolute;right:18px;bottom:22px;background:var(--green);color:#fff;font-size:20px}
+#hud .power{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);width:220px;height:20px;border:3px solid var(--plum);border-radius:12px;background:var(--paper);overflow:hidden;display:none}
+#hud .power div{height:100%;background:linear-gradient(90deg,var(--green),var(--mustard),var(--coral))}
+#banner{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;display:none}
+#banner .b{font-family:Fredoka;font-weight:700;font-size:72px;color:var(--cream);-webkit-text-stroke:4px var(--plum);paint-order:stroke fill;text-shadow:0 7px 0 var(--coral),0 10px 0 var(--plum);animation:pop .35s ease}
+#banner .s{font-weight:900;font-size:20px;color:var(--plum);background:var(--paper);display:inline-block;border:3px solid var(--plum);border-radius:12px;padding:2px 12px;margin-top:8px}
+@keyframes pop{from{transform:scale(.4)}70%{transform:scale(1.1)}}
+#floats{position:fixed;inset:0;pointer-events:none;z-index:4}
+.float{position:absolute;transform:translate(-50%,-50%);font-family:Fredoka;font-weight:700;font-size:26px;-webkit-text-stroke:3px var(--plum);paint-order:stroke fill;white-space:nowrap}
+.float.say{font-size:16px;color:var(--plum);-webkit-text-stroke:0;background:var(--paper);border:3px solid var(--plum);border-radius:12px;padding:2px 10px}
+#lists{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:16px;background:rgba(59,35,72,.35)}
+#lists .card{padding:14px 16px;width:230px}
+#lists .card h4{font-family:Fredoka;font-size:20px;margin-bottom:6px}
+#lists .secret{display:grid;place-items:center;height:120px;font-family:Fredoka;font-size:20px;opacity:.6;text-align:center}
+.ret{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px var(--plum);display:none}
+/* results */
+#results .wrap,#final .wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;gap:26px;padding:20px 4vw}
+.receipt{width:330px;max-height:86vh;overflow:auto;background:#FFFDF7;border:3px solid var(--plum);padding:20px 20px 26px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;box-shadow:0 7px 0 var(--plum);border-radius:6px 6px 0 0;-webkit-mask:radial-gradient(9px at 50% 100%,#0000 98%,#000) 50% 0/18px 100% repeat-x;mask:radial-gradient(9px at 50% 100%,#0000 98%,#000) 50% 0/18px 100% repeat-x}
+.receipt .c{text-align:center}.receipt .big{font-size:20px;font-weight:700;letter-spacing:.1em}
+.receipt hr{border:none;border-top:2px dashed var(--plum);margin:8px 0}
+.receipt .ln{display:flex;gap:8px}.receipt .ln span:nth-child(2){flex:1}.receipt .ln.neg{color:var(--red)}
+.receipt .tot{font-size:18px;font-weight:700}
+.receipt .bars{height:34px;margin:12px auto 4px;width:200px;background:repeating-linear-gradient(90deg,var(--plum) 0 2px,transparent 2px 4px,var(--plum) 4px 7px,transparent 7px 9px,var(--plum) 9px 10px,transparent 10px 13px)}
+.rank{width:340px;padding:22px}
+.rank .big{font-family:Fredoka;font-size:64px;font-weight:700;line-height:1}
+.rank .big small{font-size:24px}
+.bk{display:flex;gap:8px;margin:14px 0}.bk div{flex:1;text-align:center;border:3px solid var(--plum);border-radius:14px;padding:6px 2px;font-weight:900;font-size:12px;letter-spacing:.08em}.bk b{display:block;font-family:Fredoka;font-size:26px;letter-spacing:0}
+.teams{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.trow{display:flex;align-items:center;gap:10px;border:3px solid var(--plum);border-radius:14px;padding:6px 12px;font-family:Fredoka;font-weight:600;font-size:18px;color:#fff}
+.trow b{margin-left:auto;font-size:22px}.trow .crown{color:var(--mustard);-webkit-text-stroke:1px var(--plum)}
+.stand .trow{color:var(--plum);background:var(--paper)}
+.dots{display:flex;gap:4px}.dots i{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--plum);background:transparent;opacity:.35}.dots i.on{opacity:1;background:radial-gradient(circle,var(--plum) 0 42%,#fff 48%)}
+.awards{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:440px}
+.award{padding:12px;display:flex;gap:10px;align-items:center}
+.award img{width:62px;height:62px;border-radius:14px;border:3px solid var(--plum);background:var(--cream)}
+.award h4{font-family:Fredoka;font-size:18px;color:var(--coral)}.award b{font-family:Fredoka;font-size:16px;display:block}.award small{font-size:12px;font-weight:800}
+.winner{text-align:center}
+.winner .logo{font-size:56px}
+.votes{display:flex;gap:12px;justify-content:center;margin-top:14px}
+#pause .panel{text-align:center;display:flex;flex-direction:column;gap:12px;min-width:300px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:30;display:none}
+.mobile-note{font-size:13px;font-weight:800;opacity:.75}
+@media (max-width:900px){.howgrid{grid-template-columns:1fr}#menu .col{right:4vw;width:250px}#menu .logo{font-size:46px}#intro .slist{display:none}.awards{width:auto;grid-template-columns:1fr}#results .wrap,#final .wrap{flex-direction:column;overflow:auto;justify-content:flex-start}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="floats"></div>
+
+<div class="screen" id="splash"><div class="center"><div class="studio">Three Friends &amp; a Cart<small>presents</small></div></div></div>
+
+<div class="screen" id="title"><div class="center"><div class="logo">GR<span class="w"></span>CERY<br>GANG</div><div class="press">Press any button</div></div></div>
+
+<div class="screen" id="menu">
+  <div class="col">
+    <div class="logo">GR<span class="w"></span>CERY<br>GANG</div>
+    <button class="btn coral" data-go="host">Host Game</button>
+    <button class="btn" data-go="join">Join Game</button>
+    <button class="btn" data-go="fitting">Customize Shopper</button>
+    <button class="btn" data-go="howto">How to Play</button>
+    <button class="btn" data-go="settings">Settings</button>
+    <button class="btn" data-go="credits">Credits</button>
+  </div>
+  <div class="who"><input class="namebox" id="nameIn" maxlength="12" placeholder="Your name"></div>
+</div>
+
+<div class="screen dim" id="howto"><button class="btn small back" data-go="back">Back</button>
+  <div class="panel card"><h2>How to shop</h2>
+    <div class="howgrid">
+      <div class="how"><span class="n">1</span><h3>Grab it</h3><p>Everyone has a secret list. Grab one item at a time, with both hands. Or take a cart and fill it up.</p></div>
+      <div class="how"><span class="n">2</span><h3>Cross the green line</h3><p>Throw it, carry it or roll it in. Items score the moment they cross the checkout line. Fragile stuff breaks if you're rough.</p></div>
+      <div class="how"><span class="n">3</span><h3>Get out</h3><p>Walk out the door before time's up for a bonus. Anything still in your hands or cart is too late.</p></div>
+    </div>
+    <div class="keys"><span><kbd>WASD</kbd>move</span><span><kbd>Mouse</kbd>/<kbd>Arrows</kbd>camera</span><span><kbd>E</kbd>grab, put in cart, push cart</span><span><kbd>Q</kbd>drop</span><span><kbd>R</kbd>/<kbd>Click</kbd>hold to throw</span><span><kbd>F</kbd>shove</span><span><kbd>Space</kbd>jump</span><span><kbd>Tab</kbd>team lists</span></div>
+    <p class="note">On list: +100. Damaged: +50. Wrong or extra: −50. Full list: +200. Out the door: +100.</p>
+  </div></div>
+
+<div class="screen dim" id="host"><button class="btn small back" data-go="back">Back</button>
+  <div class="panel card" style="width:620px"><h2>Host a game</h2>
+    <div class="opts"><div class="opt" data-mode="teams"><h3>Teams</h3><p>Three teams. Your teammates' lists are visible, rival lists stay secret. Best team total wins the round.</p></div>
+      <div class="opt" data-mode="ffa"><h3>Free-for-all</h3><p>Every shopper for themselves. Top three each round get points.</p></div></div>
+    <div class="row">Rounds<div class="seg" data-set="rounds"><button class="btn" data-v="1">1</button><button class="btn" data-v="3">3</button><button class="btn" data-v="5">5</button></div></div>
+    <div class="row">Round length<div class="seg" data-set="length"><button class="btn" data-v="120">2:00</button><button class="btn" data-v="180">3:00</button><button class="btn" data-v="240">4:00</button></div></div>
+    <div class="row">List size<div class="seg" data-set="listSize"><button class="btn" data-v="4">4</button><button class="btn" data-v="6">6</button><button class="btn" data-v="8">8</button></div></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn coral" id="openLobby">Open the store</button></div>
+  </div></div>
+
+<div class="screen dim" id="join"><button class="btn small back" data-go="back">Back</button>
+  <div class="panel card" style="text-align:center"><h2>Join a game</h2>
+    <p style="margin-bottom:12px;font-weight:800">Ask the host for the join code.</p>
+    <input class="namebox code" id="codeIn" maxlength="7" placeholder="K7Q-M2X">
+    <div style="margin-top:18px"><button class="btn coral" id="joinBtn">Join</button></div>
+    <p class="note" id="joinMsg"></p>
+  </div></div>
+
+<div class="screen" id="fitting"><button class="btn small back" data-go="back">Back</button>
+  <div class="side card"><h2 class="h" style="font-size:30px;margin-bottom:8px">Fitting room</h2>
+    <div class="tabs" id="fitTabs"><span class="t sel" data-tab="char">Character</span><span class="t" data-tab="hat">Hat</span><span class="t off" title="Coming soon">Outfit</span><span class="t off" title="Coming soon">Face</span><span class="t off" title="Coming soon">Accessories</span></div>
+    <div class="grid" id="fitGrid"></div>
+    <div class="fitinfo"><div class="d" id="fitDesc"></div><button class="btn coral" id="equip">Equip</button></div>
+    <p class="note">Cosmetic only. Everyone plays the same.</p>
+  </div></div>
+
+<div class="screen dim" id="settings"><button class="btn small back" data-go="back">Back</button>
+  <div class="panel card" style="width:460px"><h2>Settings</h2>
+    <div class="row">Sound<div class="seg" data-pref="sound"><button class="btn" data-v="1">On</button><button class="btn" data-v="0">Off</button></div></div>
+    <div class="row">Mouse look<div class="seg" data-pref="sens"><button class="btn" data-v="0.6">Slow</button><button class="btn" data-v="1">Normal</button><button class="btn" data-v="1.6">Fast</button></div></div>
+    <div class="row">Shadows<div class="seg" data-pref="shadows"><button class="btn" data-v="1">On</button><button class="btn" data-v="0">Off</button></div></div>
+  </div></div>
+
+<div class="screen dim" id="credits"><button class="btn small back" data-go="back">Back</button>
+  <div class="panel card" style="text-align:center;width:440px"><h2>Credits</h2>
+    <p style="font-weight:800;line-height:1.6">Made over winter break by three friends and a lot of shopping carts.<br>Built with three.js.<br><br>No groceries were harmed.<br>Several were damaged.</p></div></div>
+
+<div class="screen" id="lobby"><div id="tags"></div>
+  <div class="top"><span class="party" id="partyLbl">Party</span>
+    <div class="joincode" id="codeBox"><small>JOIN CODE</small><span id="codeTxt">…</span></div>
+    <button class="btn small" id="invite">Invite friends</button>
+    <button class="btn small" id="lobbyFit">Customize</button>
+    <button class="btn small" id="leaveLobby">Leave</button></div>
+  <div class="bar card">
+    <div class="setting" data-cycle="mode"><small>MODE</small><b id="sMode">Teams</b></div>
+    <div class="setting" data-cycle="rounds"><small>ROUNDS</small><b id="sRounds">3</b></div>
+    <div class="setting" data-cycle="length"><small>ROUND LENGTH</small><b id="sLen">3:00</b></div>
+    <div class="setting" data-cycle="listSize"><small>LIST</small><b id="sList">6 items</b></div>
+    <div class="setting" id="botCtl" style="flex-direction:row;align-items:center;gap:8px;cursor:default"><button class="btn small" id="botMinus">−</button><div style="display:flex;flex-direction:column"><small>BOTS</small><b id="sBots">5</b></div><button class="btn small" id="botPlus">+</button></div>
+    <div class="status" id="lobbyStatus"></div>
+    <button class="btn coral" id="startBtn">Start match</button>
+  </div></div>
+
+<div class="screen" id="loading"><div class="center"><div class="scanner"></div><div class="h">Scanning your groceries</div></div></div>
+
+<div class="screen" id="intro">
+  <div class="roundtag"><small id="introRound">ROUND 1 OF 3</small><div>Cart Blanche</div></div>
+  <div class="vs" id="introVs"></div>
+  <div class="slist card"><h3>Your shopping list</h3><div id="introList"></div><div class="tagline" id="introLine"></div></div>
+  <div class="tip card" id="introTip"></div>
+  <div class="count" id="introCount"></div>
+</div>
+
+<div class="screen" id="hud">
+  <div class="clip" id="hList"></div>
+  <div class="timer"><div class="t" id="hTime">3:00</div><small id="hRound">ROUND 1/3</small></div>
+  <div class="score"><div class="my"><small>MY SCORE</small><b id="hScore">0</b></div><div id="hTeams" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"></div></div>
+  <div class="feed" id="hFeed"></div>
+  <div class="me"><div class="por"><img id="hPor" alt=""></div><div><div class="mates" id="hMates"></div><div class="pill" id="hName">You</div></div></div>
+  <div class="power" id="hPow"><div></div></div>
+  <div class="held card" id="hHeld" style="display:none"></div>
+  <div class="ctrls" id="hCtrls"></div>
+  <div class="pill go" id="hGo" style="display:none"></div>
+  <div id="banner"><div class="b"></div><div class="s"></div></div>
+  <div id="lists"></div>
+  <div class="ret" id="ret"></div>
+</div>
+
+<div class="screen" id="results"><div class="wrap" id="resWrap"></div></div>
+<div class="screen" id="final"><div class="wrap" id="finWrap"></div></div>
+<div class="screen dim" id="pause"><div class="panel card"><h2>Paused</h2><button class="btn coral" id="resume">Keep shopping</button><button class="btn" id="quit">Leave the store</button><p class="note">The store doesn't stop while you're on a break.</p></div></div>
+<div class="pill" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
