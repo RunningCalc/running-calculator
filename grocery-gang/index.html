@@ -122,6 +122,9 @@ kbd{font-family:Fredoka;font-weight:600;background:#fff;border:2px solid var(--p
 #hud .li{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;padding:2px 0}
 #hud .li img{width:30px;height:30px}
 #hud .li .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .li .dp{display:block;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;line-height:1}
+#hud .arr{font-style:normal;font-size:16px;color:var(--coral);display:inline-block;width:18px;text-align:center;transition:transform .1s}
+#hud .prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:18px;background:var(--paper)}
 #hud .li.done .nm{text-decoration:line-through;opacity:.55}
 .st{min-width:26px;height:26px;border-radius:13px;border:2.5px solid var(--plum);display:grid;place-items:center;font-family:Fredoka;font-size:13px;font-weight:700;background:#fff;padding:0 4px}
 .st.ok{background:var(--green);color:#fff}.st.dm{background:var(--mustard)}.st.held{background:var(--teal);color:#fff;font-size:10px}
@@ -292,6 +295,7 @@ kbd{font-family:Fredoka;font-weight:600;background:#fff;border:2px solid var(--p
   <div class="score"><div class="my"><small>MY SCORE</small><b id="hScore">0</b></div><div id="hTeams" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"></div></div>
   <div class="feed" id="hFeed"></div>
   <div class="me"><div class="por"><img id="hPor" alt=""></div><div><div class="mates" id="hMates"></div><div class="pill" id="hName">You</div></div></div>
+  <div class="pill prompt" id="hPrompt" style="display:none"></div>
   <div class="power" id="hPow"><div></div></div>
   <div class="held card" id="hHeld" style="display:none"></div>
   <div class="ctrls" id="hCtrls"></div>

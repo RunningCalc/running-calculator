@@ -986,6 +986,45 @@ function updateCam(dt){
   camera.lookAt(cam.tx,cam.ty,cam.tz);
   aimSun(cam.tx,cam.tz);
 }
+
+/* product markers: a floating icon over every run of shelf stock, big and bouncing when it's on your list */
+const markers=[];
+function markerMat(t){
+  return G('mk'+t,()=>{const c=document.createElement('canvas');c.width=256;c.height=300;const g=c.getContext('2d');
+    const tex=new THREE.CanvasTexture(c);
+    const draw=img=>{g.clearRect(0,0,256,300);
+      g.fillStyle='rgba(34,36,47,.25)';g.beginPath();g.arc(128,124,108,0,TAU);g.fill();
+      g.fillStyle='#FFF6E8';g.strokeStyle='#3B2348';g.lineWidth=12;g.beginPath();g.arc(128,116,104,0,TAU);g.fill();g.stroke();
+      g.beginPath();g.moveTo(104,214);g.lineTo(128,250);g.lineTo(152,214);g.closePath();g.fillStyle='#3B2348';g.fill();
+      if(img)g.drawImage(img,40,28,176,176);
+      const nm=ITEMS[t].name;g.font='800 '+(nm.length>11?30:36)+'px Fredoka,Nunito,sans-serif';const w=Math.min(250,g.measureText(nm).width+28);
+      g.fillStyle='#3B2348';g.beginPath();g.roundRect(128-w/2,252,w,46,18);g.fill();g.fillStyle='#FFFFFF';g.textAlign='center';g.textBaseline='middle';g.fillText(nm,128,276);
+      tex.needsUpdate=true};
+    draw(null);const img=new Image();img.onload=()=>draw(img);img.src=iconURL(t,0);
+    return new THREE.SpriteMaterial({map:tex,depthWrite:false,transparent:true})});
+}
+function buildMarkers(){
+  for(const t of Object.keys(STOCK)){
+    const seen=new Set();
+    for(const [x,y] of STOCK[t]){const k=x+','+y;if(seen.has(k))continue;
+      // collect a horizontal run, split long runs every 4 tiles
+      let x1=x;while(MAP2ITEM[tileAt(x1+1,y)]===t&&x1-x<3)x1++;
+      for(let i=x;i<=x1;i++)seen.add(i+','+y);
+      const s=new THREE.Sprite(markerMat(t).clone());s.renderOrder=5;
+      const top=tileH(tileAt(x,y));s.position.set((x+x1+1)/2,top+.75,y+.5);s.userData={t,base:top+.75,ph:Math.random()*6};
+      scene.add(s);markers.push(s)}
+  }
+}
+function updMarkers(){
+  const on=S&&(cam.mode==='play'||cam.mode==='reveal');const p=on&&me();
+  for(const m of markers){
+    m.visible=!!on;if(!on)continue;
+    const t=m.userData.t,e=p&&p.list.find(e=>e.type===t),need=!!e&&e.got<e.qty,done=!!e&&!need;
+    const sc=need?.95:.55;m.scale.set(sc,sc*300/256,1);
+    m.material.opacity=need?1:done?.25:.6;m.material.depthTest=!need;m.renderOrder=need?10:5;
+    m.position.y=m.userData.base+(need?.35+Math.abs(Math.sin(clock*3+m.userData.ph))*.18:0);
+  }
+}
 /* ================= screens + HUD ================= */
 const prefs=Object.assign({sound:1,sens:1,shadows:1},store.get('gg-prefs',{}));
 let screen='',history_=[],localPid='me';
@@ -1153,8 +1192,19 @@ function updHUD(dt){
   setHTML('hRound',`ROUND ${S.round}/${S.rounds}`);
   if(p){
     const heldT=p.hold?p.hold.type:null;
-    setHTML('hList',p.list.map(e=>`<div class="li${e.got>=e.qty?' done':''}"><img src="${iconURL(e.type,0)}" alt=""><span class="nm">${e.qty>1?e.qty+'× ':''}${ITEMS[e.type].name}</span>${statusCircle(e,heldT===e.type&&p.hold.owner===p.pid)}</div>`).join('')+(p.list.every(e=>e.got>=e.qty)?'<div class="li" style="color:var(--green)">List done. Get out!</div>':''));
+    setHTML('hList',p.list.map(e=>`<div class="li${e.got>=e.qty?' done':''}"><img src="${iconURL(e.type,0)}" alt=""><span class="nm">${e.qty>1?e.qty+'× ':''}${ITEMS[e.type].name}<small class="dp" style="color:${DEPTS[ITEMS[e.type].dept].sign}">${ITEMS[e.type].dept}</small></span>${e.got<e.qty?`<i class="arr" data-t="${e.type}">➤</i>`:''}${statusCircle(e,heldT===e.type&&p.hold.owner===p.pid)}</div>`).join('')+(p.list.every(e=>e.got>=e.qty)?'<div class="li" style="color:var(--green)">List done. Get out!</div>':''));
     setHTML('hScore',String(p.score));
+    // arrows toward the nearest shelf for each item still needed
+    document.querySelectorAll('#hList .arr').forEach(a=>{const st=nearestOf(p,STOCK[a.dataset.t]);if(!st)return;const dx=st[0]+.5-p.x,dy=st[1]+.5-p.y,d=Math.hypot(dx,dy);
+      const ang=Math.atan2(dx,dy)-(cam.yaw+Math.PI);a.style.transform=`rotate(${(-ang*180/Math.PI)-90}deg)`;a.style.opacity=d<1.6?.3:1;a.title=Math.round(d)+' m'});
+    // what E will do right now
+    let pr='';if(!p.out&&S.phase==='play'&&p.stun<=0){const [fx,fy]=frontTile(p),st=MAP2ITEM[tileAt(fx,fy)];
+      if(p.cart)pr=st?'Put '+ITEMS[st].name+' in cart':'Let go of cart';
+      else if(p.hold)pr=cartInFront(p)?'Put in cart':'';
+      else if(floorItemNear(p))pr='Pick up '+ITEMS[floorItemNear(p).it.type].name;
+      else if(cartInFront(p)&&!cartInFront(p).pusher)pr='Push cart';
+      else if(st){const need=p.list.some(e=>e.type===st&&e.got<e.qty);pr='Grab '+ITEMS[st].name+(need?'':' (not on your list)')}}
+    setHTML('hPrompt',pr?`<kbd>E</kbd>${esc(pr)}`:'');$('hPrompt').style.display=pr?'inline-flex':'none';
     if(p.hold){const info=ITEMS[p.hold.type],own=p.hold.owner===p.pid,on=own&&p.list.some(e=>e.type===p.hold.type&&e.got<e.qty);
       setHTML('hHeld',`<img src="${iconURL(p.hold.type,p.hold.dmg)}" alt=""><div><b>${info.name}${p.hold.dmg?' (damaged)':''}</b><small style="color:${on?'var(--green)':'var(--red)'}">${on?'On your list':own?'Not on your list':'Not yours: no points'}</small></div>`);$('hHeld').style.display='flex'}
     else if(p.cart){const mine=p.cart.items.length;setHTML('hHeld',`<div style="padding:4px 8px"><b>Pushing a cart</b><small>${mine} item${mine===1?'':'s'} inside. Roll it over the line.</small></div>`);$('hHeld').style.display='flex'}
@@ -1451,7 +1501,7 @@ function frame(now){
   if(S&&(screen==='hud'||screen==='pause'||screen==='intro'||screen==='loading'))localInput();
   step(dt);
   if(S&&screen!=='results'&&screen!=='final'&&screen!=='lobby')syncWorld(dt);
-  animActors(dt);updParts(dt);updateCam(dt);lobbyTags();updFloats(dt);updHUD(dt);
+  animActors(dt);updMarkers();updParts(dt);updateCam(dt);lobbyTags();updFloats(dt);updHUD(dt);
   if(fitActor)fitActor.rotation.y=.35+Math.sin(clock*.6)*.25;
   renderer.render(scene,camera);
 }
@@ -1460,7 +1510,7 @@ try{const wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessa
   wk.onmessage=()=>{if(document.hidden&&net.mode==='host'&&S){const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;step(dt)}}}catch(e){}
 
 /* boot */
-buildStore();setLighting('noon');
+buildStore();buildMarkers();setLighting('noon');
 setActors(['pip','marge','tofu','noodle','kiwi','dot','biscuit','gus'].map((c,i)=>({pid:'t'+i,char:c,hat:CHAR[c].hat,team:null})));
 view.actors.forEach(a=>a.cheer=false);
 const joinParam=(new URLSearchParams(location.search).get('join')||'').replace(/[^A-Za-z0-9]/g,'');
