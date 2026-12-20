@@ -1139,7 +1139,7 @@ const ro=new ResizeObserver(fit);ro.observe(stage);
 
 /* ---------- online play ---------- */
 // After deploying relay/ with wrangler, put its URL here (wss://, not https://).
-const RELAY=new URLSearchParams(location.search).get('relay')||'wss://aisle-rush-relay.REPLACE_ME.workers.dev';
+const RELAY=new URLSearchParams(location.search).get('relay')||'wss://aisle-rush-relay.inanoglu.workers.dev';
 const net={mode:null,ws:null,id:null,code:'',peers:new Map(),g:0,j:0,d:0,lastIn:'',lastSent:0,snapT:0,myName:'',snapN:0};
 const objCache=new Map(),orderCache=new Map(),melonCache=new Map();let nid=1;
 const r2=v=>Math.round(v*100)/100;
